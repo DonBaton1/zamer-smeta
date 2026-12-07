@@ -79,6 +79,7 @@ h1{font-size:18px}
 .sign{padding:16px 12px;border-top:1px solid var(--ln)}.why{padding:0 12px 12px;font-size:13px}.why ul{margin:4px 0 0 18px;padding:0}.note{padding:8px 12px;font-size:12px;color:var(--mut)}
 .vk{text-align:center;padding:0 12px 12px;font-size:14px}.eng{margin:10px 12px;padding:10px 12px;border-left:4px solid var(--ac);background:#E3A93A1f;border-radius:6px;font-size:14px}.doc a{color:inherit;font-weight:700}
 textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:9px 10px;width:100%;resize:vertical}
+svg.plan{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.plan text{pointer-events:none}
 @media print{.doc{border:0}}
 </style>
 </head>
@@ -196,7 +197,6 @@ function inner(r){
     if(inside(mx+nx*0.02,my+ny*0.02)){nx=-nx;ny=-ny}
     L.push({mx:mx,my:my,nx:nx,ny:ny,off:16+Math.abs(nx)*18});
     pl+=X(a[0])+','+Y(a[1])+' ';
-    hd+='<circle data-v="'+i+'" cx="'+X(a[0])+'" cy="'+Y(a[1])+'" r="9" fill="var(--ac)" stroke="var(--ink)" stroke-width="2" style="cursor:grab;touch-action:none"/>'
   }
   L.forEach(function(l,i){
     var C=[[1,0],[-1,0],[1,10],[-1,10],[1,20],[-1,20],[1,32]],x,y;
@@ -212,9 +212,13 @@ function inner(r){
     t+='<text x="'+l.x+'" y="'+(l.y+4)+'">'+(i+1)+': '+f2(wl(r,i))+'</text>'
   });
   var ay=Y(cy);for(var q2=0;q2<5;q2++){var hh=false;P.forEach(function(p){if(Math.abs(X(cx)-X(p[0]))<34&&Math.abs(ay-Y(p[1]))<18)hh=true});if(!hh)break;ay+=16}
-  return'<polygon points="'+pl+'" fill="var(--blf)" stroke="var(--bl)" stroke-width="3" stroke-linejoin="round"/><text x="'+X(cx)+'" y="'+(ay+4)+'" style="font-weight:700">'+f2(geom(r).area)+' м²</text>'+hd+t
+  return'<polygon points="'+pl+'" fill="var(--blf)" stroke="var(--bl)" stroke-width="3" stroke-linejoin="round"/><text x="'+X(cx)+'" y="'+(ay+4)+'" style="font-weight:700">'+f2(geom(r).area)+' м²</text>'+t
 }
-function plan(r){V=view(r);return'<svg class="plan" id="pl" viewBox="0 0 '+V.W+' '+V.H+'" role="img" aria-label="План комнаты">'+inner(r)+'</svg>'}
+function plan(r){
+  V=view(r);var hs='';
+  r.pts.forEach(function(p,i){var x=V.ox+(p[0]-V.x0)*V.sc,y=V.oy+(p[1]-V.y0)*V.sc;hs+='<g data-v="'+i+'" style="cursor:grab;touch-action:none"><circle cx="'+x+'" cy="'+y+'" r="22" fill="transparent"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="var(--ac)" stroke="var(--ink)" stroke-width="2"/></g>'});
+  return'<svg class="plan" id="pl" viewBox="0 0 '+V.W+' '+V.H+'" role="img" aria-label="План комнаты"><g id="pv">'+inner(r)+'</g><g id="hs">'+hs+'</g></svg>'
+}
 function syncPlan(r){
   var g=geom(r);function q(id,v){var e=document.getElementById(id);if(e)e.textContent=v}
   q('sA',f2(g.area)+' м²');q('sP',f2(g.per)+' м');q('sW',f2(wallA(r))+' м²');
@@ -451,16 +455,23 @@ document.addEventListener('change',function(e){
   else if(f==='pc')S.prices[i].c=num(v);
   save();render()
 });
+var off=[0,0];
+function wpos(e){var s=document.getElementById('pl'),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(s.getScreenCTM().inverse());return[(q.x-V.ox)/V.sc+V.x0,(q.y-V.oy)/V.sc+V.y0]}
 document.addEventListener('pointerdown',function(e){
   var c=e.target.closest&&e.target.closest('[data-v]');if(!c)return;
-  drag=+c.dataset.v;try{document.getElementById('pl').setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()
+  drag=+c.dataset.v;var w=wpos(e),P=S.rooms[S.cur].pts[drag];off=[P[0]-w[0],P[1]-w[1]];
+  try{document.getElementById('pl').setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()
 });
 document.addEventListener('pointermove',function(e){
-  if(drag<0)return;var s=document.getElementById('pl'),pt=s.createSVGPoint(),r=S.rooms[S.cur];
-  pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(s.getScreenCTM().inverse());
-  r.pts[drag]=[Math.round(((q.x-V.ox)/V.sc+V.x0)*10)/10,Math.round(((q.y-V.oy)/V.sc+V.y0)*10)/10];
-  s.innerHTML=inner(r);syncPlan(r)
+  if(drag<0)return;var r=S.rooms[S.cur],w=wpos(e);
+  r.pts[drag]=[Math.round((w[0]+off[0])*20)/20,Math.round((w[1]+off[1])*20)/20];
+  document.getElementById('pv').innerHTML=inner(r);
+  var G=document.querySelectorAll('#hs g');
+  for(var i=0;i<G.length;i++){var cs=G[i].children,P=r.pts[i],x=V.ox+(P[0]-V.x0)*V.sc,y=V.oy+(P[1]-V.y0)*V.sc;for(var k=0;k<cs.length;k++){cs[k].setAttribute('cx',x);cs[k].setAttribute('cy',y)}}
+  syncPlan(r);e.preventDefault()
 });
+document.addEventListener('touchstart',function(e){if(e.target.closest&&e.target.closest('[data-v]'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',function(e){if(drag>=0)e.preventDefault()},{passive:false});
 function up(){if(drag<0)return;drag=-1;save();render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 render();
