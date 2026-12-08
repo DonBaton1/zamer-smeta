@@ -475,15 +475,6 @@ document.addEventListener('touchmove',function(e){if(drag>=0)e.preventDefault()}
 function up(){if(drag<0)return;drag=-1;save();render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 render();
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then(registration => {
-          console.log('Service Worker зарегистрирован!');
-        });
-    });
-  }
 </script>
 </body>
 </html>
