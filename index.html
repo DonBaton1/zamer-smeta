@@ -333,7 +333,7 @@ function plan(r){
 function syncPlan(r){
   var g=geom(r);function q(id,v){var e=document.getElementById(id);if(e)e.textContent=v}
   q('sA',f2(g.area)+' м²');q('sP',f2(g.per)+' м');q('sW',f2(wallA(r))+' м²');
-  document.querySelectorAll('[data-f="wl"]').forEach(function(e){e.value=f2(wl(r,+e.dataset.i))})
+  document.querySelectorAll('[data-f="wl"]').forEach(function(e){if(document.activeElement!==e)e.value=f2(wl(r,+e.dataset.i))})
 }
 function itemRow(r,p){
   var w=r.w[p.id]||{},on=!!w.on,q=qty(r,p);
