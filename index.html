@@ -741,6 +741,12 @@ document.addEventListener('change',function(e){
   else if(f==='pu')S.prices[i].u=v;
   else if(f==='pc')S.prices[i].c=num(v);
   save();render()
+              if(f=='wl'){
+                setTimeout(function(){
+                  var newEl = document.querySelector('[data-f="wl"][data-i="'+i+'"]');
+                  if(newEl) newEl.value = v; 
+                }, 0);
+              }
 });
 var off=[0,0];
 function wpos(e){var s=document.getElementById('pl'),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(s.getScreenCTM().inverse());return[(q.x-V.ox)/V.sc+V.x0,(q.y-V.oy)/V.sc+V.y0]}
