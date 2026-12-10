@@ -1,5 +1,5 @@
 /* Сервис-воркер: оболочка приложения хранится в памяти телефона, работает без интернета. */
-var V='cr-v1';
+var V='cr-v2';
 var SHELL=['./','index.html','simple.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(V).then(function(c){return Promise.all(SHELL.map(function(u){return c.add(u).catch(function(){})}))}).then(function(){return self.skipWaiting()}))

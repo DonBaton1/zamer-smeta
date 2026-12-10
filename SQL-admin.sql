@@ -18,6 +18,10 @@ create policy "settings admin update" on public.app_settings
 create policy "settings admin delete" on public.app_settings
   for delete to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
+-- 1б. Администратор может ЧИТАТЬ сметы всех замерщиков (только чтение; изменять и удалять чужие сметы он не может).
+create policy "admin read all estimates" on public.estimates
+  for select to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
 -- 2. Назначить администратора (подставьте свой email). После этого выйдите из приложения и войдите заново.
 update auth.users
 set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb

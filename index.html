@@ -174,9 +174,10 @@ if(!S.eng)S.eng={name:'',phone:''};
 if(!S.open)S.open={};if(!S.pc)S.pc='floor';if(!S.tab)S.tab='o';
 var arm='';
 function hs(s){for(var h=0,i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
-function sync(){for(var i=0;i<S.projects.length;i++)if(S.projects[i].id===S.aid){var P=S.projects[i];P.client=S.client;P.rooms=S.rooms;P.cur=S.cur;return P}}
+function sync(){if(RO)return;for(var i=0;i<S.projects.length;i++)if(S.projects[i].id===S.aid){var P=S.projects[i];P.client=S.client;P.rooms=S.rooms;P.cur=S.cur;return P}}
 function lsave(){try{var c={};for(var k in S)if(k!=='rooms'&&k!=='client'&&k!=='cur')c[k]=S[k];localStorage.setItem('zs4',JSON.stringify(c))}catch(e){}}
 function save(){
+  if(RO)return;
   var P=sync();
   if(P){var g=hs(JSON.stringify([P.client,P.rooms]));if(P.sig!==g){P.sig=g;P.upd=Date.now();if(READY)mark(P.id)}}
   var h2=hs(JSON.stringify([S.eng])),h3=hs(JSON.stringify([S.prices,S.tpl||{},S.foot||{}]));if(S.sh!==h2){S.sh=h2;if(READY)mark('settings')}if(S.sh2!==h3){S.sh2=h3;if(READY&&ADMIN){S.shp=1;mark('shared')}}
@@ -214,7 +215,7 @@ function ensureUuids(){
 }
 async function loadCloud(){
   setStat('загрузка…');
-  var r=await sb.from('estimates').select('*');
+  var r=await sb.from('estimates').select('*').eq('user_id',CU.id);
   if(r.error)throw r.error;
   var rows=r.data||[],pd=S.pdel||[],cp={},st=null,bl=blankSig();
   rows.forEach(function(x){
@@ -244,6 +245,37 @@ async function loadShared(){
   if(ADMIN&&S.shp){dirty.shared=Date.now();return}
   if(row&&row.data){var d=row.data;if(d.prices&&d.prices.length)S.prices=d.prices;if(d.tpl)S.tpl=d.tpl;if(d.foot)S.foot=d.foot}
   else if(ADMIN)dirty.shared=Date.now()
+}
+var RO=null,ALL=null,ALLERR='';
+function roBar(){return'<div class="card noprint" style="border:2px solid var(--ac)"><b>Просмотр сметы замерщика</b><br><span class="sub">'+esc(RO.who)+' · только чтение, ничего не сохраняется</span><div class="row" style="margin:10px 0 0"><button class="btn pri grow" data-a="rocopy">Сделать копию себе</button><button class="btn grow" data-a="roclose">Закрыть</button></div></div>'}
+function enterRO(P,who){sync();RO={bk:{rooms:S.rooms,client:S.client,cur:S.cur},who:who};S.rooms=JSON.parse(JSON.stringify(P.rooms));S.client=JSON.parse(JSON.stringify(P.client));S.cur=Math.min(P.cur||0,S.rooms.length-1);S.tab='e'}
+function exitRO(){if(!RO)return;S.rooms=RO.bk.rooms;S.client=RO.bk.client;S.cur=RO.bk.cur;RO=null}
+async function loadAll(){
+  ALLERR='';
+  try{
+    var r=await sb.from('estimates').select('*');if(r.error)throw r.error;
+    var us={};
+    (r.data||[]).forEach(function(x){
+      var d=x.data||{};if(x.user_id===CU.id)return;
+      var u=us[x.user_id]=us[x.user_id]||{id:x.user_id,name:'',phone:'',list:[]};
+      if(d.kind==='settings'){if(d.eng){u.name=d.eng.name||'';u.phone=d.eng.phone||''}}
+      else if(d.client&&d.rooms)u.list.push({id:x.id,client:d.client,rooms:d.rooms,cur:d.cur||0,upd:d.upd||Date.parse(x.created_at)||0})
+    });
+    ALL=Object.keys(us).map(function(k){return us[k]}).filter(function(u){return u.list.length})
+  }catch(e){ALL=[];ALLERR='Не удалось загрузить сметы: '+((e&&e.message)||'нет доступа')}
+}
+function allCard(){
+  var h='<div class="card"><div class="row" style="margin:0"><div class="grow"><b>Сметы замерщиков</b><br><span class="sub">Только просмотр</span></div><button class="btn" data-a="allload">'+(ALL?'Обновить':'Показать')+'</button></div>';
+  if(ALLERR)h+='<p class="warn">'+esc(ALLERR)+'</p>';
+  if(ALL&&!ALL.length&&!ALLERR)h+='<p class="sub">Смет других замерщиков пока нет. Если они точно есть, проверьте, что выполнен SQL для администратора.</p>';
+  (ALL||[]).forEach(function(u){
+    h+='<div class="sbar" style="margin-top:10px">'+esc(u.name||('Замерщик '+u.id.slice(0,4)))+(u.phone?' · '+esc(u.phone):'')+' · смет: '+u.list.length+'</div>';
+    u.list.sort(function(a,b){return b.upd-a.upd}).forEach(function(P){
+      var tot=P.rooms.reduce(function(a,r){return a+lines(r).reduce(function(x,l){return x+l.q*dp(l.p.c,P.client)},0)},0),d=new Date(P.upd);
+      h+='<div class="row" style="margin:8px 0;align-items:center"><div class="grow"><b>'+esc(P.client.name||'Без имени')+'</b><br><span class="sub">'+esc(cinfo(P.client)||'Адрес не указан')+' · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+'</span></div><b>'+rub(tot)+'</b><button class="btn" data-a="allopen" data-k="'+P.id+'">Открыть</button></div>'
+    })
+  });
+  return h+'</div>'
 }
 function resetLocal(){S.projects=[newProj()];S.aid=S.projects[0].id;S.prices=defPrices();S.eng={name:'',phone:''};S.foot={};S.pdel=[];S.sid=null;S.open={};S.tab='o';pick(S.aid)}
 async function start(user){
@@ -468,15 +500,15 @@ function cinfo(c){c=c||S.client;var a=[];if(c.addr)a.push(c.addr);if(c.ent)a.pus
 function fld(k,l,t,m){return'<div class="grow"><span class="lbl">'+l+'</span><input data-f="cl" data-k="'+k+'" type="'+t+'" '+(m||'')+' value="'+esc(S.client[k]==null?'':S.client[k])+'"></div>'}
 function engCard(){
   var e=S.eng||{},both=!!(e.name&&e.phone),open=S.open.eng||!both;
-  if(!open)return'<div class="card"><div class="row" style="margin:0"><div class="grow"><span class="lbl">Инженер по замеру</span><b>'+esc(e.name)+'</b> · '+tel(e.phone)+'</div><button class="btn" data-a="engedit">Изменить</button></div></div>';
-  return'<div class="card"><h2>Инженер по замеру</h2><p class="sub" style="margin-top:-4px">Эти контакты автоматически попадают в смету для клиента.</p><div class="row"><div class="grow"><span class="lbl">Имя</span><input data-f="eng" data-k="name" value="'+esc(e.name||'')+'" autocomplete="name"></div></div><div class="row"><div class="grow"><span class="lbl">Телефон</span><input type="tel" data-f="eng" data-k="phone" value="'+esc(e.phone||'')+'" autocomplete="tel"></div></div>'+(both?'<button class="btn pri" style="width:100%" data-a="engdone">Готово</button>':'')+'</div>'
+  if(!open)return'<div class="card"><div class="row" style="margin:0"><div class="grow"><span class="lbl">Данные замерщика</span><b>'+esc(e.name)+'</b> · '+tel(e.phone)+'</div><button class="btn" data-a="engedit">Изменить</button></div></div>';
+  return'<div class="card"><h2>Данные замерщика</h2><p class="sub" style="margin-top:-4px">В смету для клиента они не попадают. Их видит администратор, чтобы понимать, чья это смета.</p><div class="row"><div class="grow"><span class="lbl">Имя</span><input data-f="eng" data-k="name" value="'+esc(e.name||'')+'" autocomplete="name"></div></div><div class="row"><div class="grow"><span class="lbl">Телефон</span><input type="tel" data-f="eng" data-k="phone" value="'+esc(e.phone||'')+'" autocomplete="tel"></div></div>'+(both?'<button class="btn pri" style="width:100%" data-a="engdone">Готово</button>':'')+'</div>'
 }
 function tel(p){return'<a href="tel:'+esc(String(p).replace(/[^\d+]/g,''))+'">'+esc(p)+'</a>'}
 function engLine(){var e=S.eng||{};if(!e.name&&!e.phone)return'';return'<b>Инженер:</b> '+esc(e.name||'')+(e.phone?(e.name?' · ':'')+tel(e.phone):'')+'<br>'}
 function engBox(){var e=S.eng||{};if(!e.name&&!e.phone)return'';return'<div class="eng">'+esc(ft('q'))+(e.name?' <b>'+esc(e.name)+'</b>':'')+(e.phone?' — '+tel(e.phone):'')+'</div>'}
 function vObjs(){
   sync();
-  var h='<h1>Объекты</h1>'+engCard()+'<p class="sub">Каждый замер сохраняется автоматически. Откройте объект, чтобы изменить размеры, работы или данные клиента.</p><button class="btn pri" style="width:100%;margin-bottom:12px" data-a="newp">+ Новый объект</button>';
+  var h='<h1>Объекты</h1>'+engCard()+(ADMIN?allCard():'')+'<p class="sub">Каждый замер сохраняется автоматически. Откройте объект, чтобы изменить размеры, работы или данные клиента.</p><button class="btn pri" style="width:100%;margin-bottom:12px" data-a="newp">+ Новый объект</button>';
   var BL=hs(JSON.stringify([{name:'',phone:'',addr:'',ent:'',apt:''},[newRoom('Комната 1')]])),L=S.projects.filter(function(P){return P.sig!==BL}).sort(function(a,b){return b.upd-a.upd});
   if(!L.length)h+='<div class="card"><p>Объектов пока нет. Нажмите «+ Новый объект», чтобы начать замер.</p></div>';
   L.forEach(function(P){
@@ -558,7 +590,7 @@ function tb(k){
 }
 function footEditor(){
   var o=S.open.footedit,h='<div class="card noprint" style="margin-top:12px"><button class="ah" style="padding-top:0" data-a="open" data-k="footedit" aria-expanded="'+!!o+'"><i>'+(o?'▾':'▸')+'</i><span>Оформление сметы: текст, шрифты, картинки</span></button>';
-  if(o)h+='<p class="sub">Верх и низ сметы можно менять: текст, шрифт, размер, цвет, картинки. Выделите текст и нажмите кнопку. Для картинки сначала поставьте курсор, куда её вставить; нажмите на картинку, чтобы изменить её размер или удалить. Изменения сразу видны в смете выше и попадают в PDF (в Excel — только текст).</p><span class="lbl">Верх сметы</span>'+tb('top')+'<div class="rte" contenteditable="true" data-rte="top">'+tplHTML('top')+'</div><span class="lbl">Низ сметы</span>'+tb('bottom')+'<div class="rte" contenteditable="true" data-rte="bottom">'+tplHTML('bottom')+'</div>'+ta('q','Фраза перед контактами инженера',2)+ta('valid','Срок действия (только в режиме КП)',2)+'<button class="btn" style="margin-top:10px" data-a="tplreset">'+(arm==='tpl'?'Точно вернуть стандартное оформление?':'Вернуть стандартное оформление')+'</button>';
+  if(o)h+='<p class="sub">Верх и низ сметы можно менять: текст, шрифт, размер, цвет, картинки. Выделите текст и нажмите кнопку. Для картинки сначала поставьте курсор, куда её вставить; нажмите на картинку, чтобы изменить её размер или удалить. Изменения сразу видны в смете выше и попадают в PDF (в Excel — только текст).</p><span class="lbl">Верх сметы</span>'+tb('top')+'<div class="rte" contenteditable="true" data-rte="top">'+tplHTML('top')+'</div><span class="lbl">Низ сметы</span>'+tb('bottom')+'<div class="rte" contenteditable="true" data-rte="bottom">'+tplHTML('bottom')+'</div>'+ta('valid','Срок действия (только в режиме КП)',2)+'<button class="btn" style="margin-top:10px" data-a="tplreset">'+(arm==='tpl'?'Точно вернуть стандартное оформление?':'Вернуть стандартное оформление')+'</button>';
   return h+'</div>'
 }
 function rteHost(k){return document.querySelector('.rte[data-rte="'+k+'"]')}
@@ -621,7 +653,6 @@ function docModel(em){
   var c=S.client,d=dsc(),R=agg(),e=S.eng||{},B=[],sum=0,sumD=0;
   var M={title:em==='k'?'Коммерческое предложение':em==='s'?'Смета на отделочные работы':'Смета по комнатам',meta:[{l:'Адрес',v:cinfo()||'—'}],date:new Date().toLocaleDateString('ru-RU'),blocks:B,empty:!R.length,top:tplHTML('top')};
   if(c.name)M.meta.push({l:'Клиент',v:c.name+(c.phone?', '+c.phone:'')});
-  if(e.name||e.phone)M.meta.push({l:'Инженер',v:e.name||'',tel:e.phone||''});
   if(!R.length)return M;
   if(em==='r'){
     S.rooms.forEach(function(r){
@@ -652,7 +683,6 @@ function docModel(em){
   B.push({k:'gap'});
   if(d){B.push({k:'tot',t:'Итого по прайсу',v:sum});B.push({k:'tot',t:'Скидка '+f2(d)+'%',v:-(sum-sumD)})}
   B.push({k:'big',t:d?'Итого со скидкой':'Итого',v:sumD});
-  if(e.name||e.phone)B.push({k:'eng',q:ft('q'),name:e.name||'',tel:e.phone||''});
   B.push({k:'sign'});
   if(em==='k')B.push({k:'note',t:ft('valid')});
   B.push({k:'rich',h:tplHTML('bottom')});
@@ -684,7 +714,7 @@ function docHTML(M){
 }
 function vEst(){
   var em=S.mode||'s';
-  return'<div class="seg noprint">'+[['s','Смета'],['r','По комнатам'],['k','КП']].map(function(m){return'<button class="'+(em===m[0]?'on':'')+'" data-a="em" data-k="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>'+docHTML(docModel(em))+'<div class="row noprint"><button class="btn pri grow" data-a="send">Отправить</button></div>'+(ADMIN?footEditor():'')
+  return'<div class="seg noprint">'+[['s','Смета'],['r','По комнатам'],['k','КП']].map(function(m){return'<button class="'+(em===m[0]?'on':'')+'" data-a="em" data-k="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div>'+docHTML(docModel(em))+'<div class="row noprint"><button class="btn pri grow" data-a="send">Отправить</button></div>'+(ADMIN&&!RO?footEditor():'')
 }
 /* ---------- отправка: PDF / Excel ---------- */
 function fileBase(){var c=S.client,n=(c.addr||c.name||'объект')+'_'+new Date().toISOString().slice(0,10);return('Смета_'+n).replace(/[\\\/:*?"<>|,.]+/g,'').replace(/\s+/g,'_').slice(0,60)}
@@ -914,14 +944,16 @@ function dsc(c){return Math.min(100,Math.max(0,num((c||S.client).disc)))}
 function dp(c,cl){return Math.round(c*(1-dsc(cl)/100))}
 function render(){
   if(!ADMIN&&S.tab==='p')S.tab='o';
+  if(RO&&(S.tab==='o'||S.tab==='p'))S.tab='e';
   var y=window.scrollY;
-  document.getElementById('app').innerHTML=head()+(S.tab==='o'?vObjs():S.tab==='c'?vClient():S.tab==='m'?vMeasure():S.tab==='e'?vEst():vPrice());
-  document.getElementById('nav').innerHTML=[['o','Объекты'],['c','Клиент'],['m','Замер'],['e','Смета'],['p','Прайс']].filter(function(t){return ADMIN||t[0]!=='p'}).map(function(t){return'<button class="'+(S.tab===t[0]?'on':'')+'" data-a="tab" data-i="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  document.getElementById('app').innerHTML=head()+(RO?roBar():'')+(S.tab==='o'?vObjs():S.tab==='c'?vClient():S.tab==='m'?vMeasure():S.tab==='e'?vEst():vPrice());
+  document.getElementById('nav').innerHTML=[['o','Объекты'],['c','Клиент'],['m','Замер'],['e','Смета'],['p','Прайс']].filter(function(t){return RO?'cme'.indexOf(t[0])>=0:(ADMIN||t[0]!=='p')}).map(function(t){return'<button class="'+(S.tab===t[0]?'on':'')+'" data-a="tab" data-i="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  if(RO)Array.prototype.forEach.call(document.querySelectorAll('#app input,#app select,#app textarea'),function(e){e.disabled=true});
   window.scrollTo(0,y)
 }
 function toast(m){var d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
 function text(){
-  var d=dsc(),o='Честный ремонт квартир\nСмета на ремонт\nНаши работы: https://vk.ru/remont__kvartirspb\n'+(S.client.name?'Клиент: '+S.client.name+'\n':'')+(S.client.phone?'Телефон: '+S.client.phone+'\n':'')+(cinfo()?'Адрес: '+cinfo()+'\n':'')+((S.eng&&(S.eng.name||S.eng.phone))?'Инженер: '+[S.eng.name,S.eng.phone].filter(Boolean).join(', ')+'\n':''),sum=0,sd=0;
+  var d=dsc(),o='Честный ремонт квартир\nСмета на ремонт\nНаши работы: https://vk.ru/remont__kvartirspb\n'+(S.client.name?'Клиент: '+S.client.name+'\n':'')+(S.client.phone?'Телефон: '+S.client.phone+'\n':'')+(cinfo()?'Адрес: '+cinfo()+'\n':''),sum=0,sd=0;
   CATS.concat([['o','Прочее']]).forEach(function(k){
     var X=agg().filter(function(r){return r.p.k===k[0]});if(!X.length)return;
     o+='\n'+k[1].toUpperCase()+'\n';
@@ -932,6 +964,8 @@ function text(){
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-a]');if(!b)return;
   var a=b.dataset.a,i=+b.dataset.i,r=S.rooms[S.cur];
+  if(RO&&['tab','open','em','send','sendclose','sendpdf','sendxlsx','sendtxt','roclose','rocopy'].indexOf(a)<0)return;
+  if(RO&&a==='tab'&&(b.dataset.i==='o'||b.dataset.i==='p'))return;
   if(!ADMIN&&(a==='addp'||a==='delp'||a==='resetp'||a==='tplreset'||a==='footreset'||a==='rte'||a==='pc'))return;
   if(a!=='delroom'&&a!=='resetp'&&a!=='delproj'&&a!=='footreset'&&a!=='tplreset')arm='';
   if(a==='tab'){S.tab=b.dataset.i;window.scrollTo(0,0)}
@@ -941,8 +975,12 @@ document.addEventListener('click',function(e){
   else if(a==='delproj'){var id=b.dataset.k;if(arm!=='pr'+id){arm='pr'+id}else{arm='';S.projects=S.projects.filter(function(p){return p.id!==id});S.pdel=(S.pdel||[]).concat([id]);delete dirty[id];clearTimeout(syncT);syncT=setTimeout(flush,300);if(!S.projects.length)S.projects.push(newProj());if(id===S.aid)pick(S.projects[0].id)}}
   else if(a==='open')S.open[b.dataset.k]=!S.open[b.dataset.k];
   else if(a==='em')S.mode=b.dataset.k;
+  else if(a==='allload'){(async function(){toast('Загружаю…');await loadAll();render()})();return}
+  else if(a==='allopen'){var fp=null,fw='';(ALL||[]).forEach(function(u){u.list.forEach(function(P){if(P.id===b.dataset.k){fp=P;fw=(u.name||'Замерщик')+(u.phone?' · '+u.phone:'')}})});if(fp)enterRO(fp,fw)}
+  else if(a==='roclose'){exitRO();S.tab='o'}
+  else if(a==='rocopy'){var rc=S.rooms,cl=S.client;exitRO();var NP=newProj();NP.client=JSON.parse(JSON.stringify(cl));NP.client.name=(NP.client.name||'Без имени')+' (копия)';NP.rooms=JSON.parse(JSON.stringify(rc));NP.cur=0;NP.sig=hs(JSON.stringify([NP.client,NP.rooms]));NP.upd=Date.now();S.projects.push(NP);pick(NP.id);S.tab='m';mark(NP.id)}
   else if(a==='logout'){doLogout();return}
-  else if(a==='cloudrefresh'){(async function(){try{await loadCloud();await loadShared();setHashes();render();toast('Обновлено')}catch(e){setStat('нет связи, данные на телефоне');toast('Нет связи с сервером')}})();return}
+  else if(a==='cloudrefresh'){if(RO)return;(async function(){try{await loadCloud();await loadShared();setHashes();render();toast('Обновлено')}catch(e){setStat('нет связи, данные на телефоне');toast('Нет связи с сервером')}})();return}
   else if(a==='engedit')S.open.eng=true;
   else if(a==='engdone')S.open.eng=false;
   else if(a==='rte'){rteCmd(b.dataset.k,b.dataset.c);return}
@@ -1004,7 +1042,7 @@ document.addEventListener('focusout',function(e){
 var off=[0,0];
 function wpos(e){var s=document.getElementById('pl'),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(s.getScreenCTM().inverse());return[(q.x-V.ox)/V.sc+V.x0,(q.y-V.oy)/V.sc+V.y0]}
 document.addEventListener('pointerdown',function(e){
-  var c=e.target.closest&&e.target.closest('[data-v]');if(!c)return;
+  var c=e.target.closest&&e.target.closest('[data-v]');if(!c||RO)return;
   drag=+c.dataset.v;var w=wpos(e),P=S.rooms[S.cur].pts[drag];off=[P[0]-w[0],P[1]-w[1]];
   try{document.getElementById('pl').setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()
 });

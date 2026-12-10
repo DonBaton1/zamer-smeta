@@ -348,8 +348,8 @@ function cinfo(c){c=c||S.client;var a=[];if(c.addr)a.push(c.addr);if(c.ent)a.pus
 function fld(k,l,t,m){return'<div class="grow"><span class="lbl">'+l+'</span><input data-f="cl" data-k="'+k+'" type="'+t+'" '+(m||'')+' value="'+esc(S.client[k]==null?'':S.client[k])+'"></div>'}
 function engCard(){
   var e=S.eng||{},both=!!(e.name&&e.phone),open=S.open.eng||!both;
-  if(!open)return'<div class="card"><div class="row" style="margin:0"><div class="grow"><span class="lbl">Инженер по замеру</span><b>'+esc(e.name)+'</b> · '+tel(e.phone)+'</div><button class="btn" data-a="engedit">Изменить</button></div></div>';
-  return'<div class="card"><h2>Инженер по замеру</h2><p class="sub" style="margin-top:-4px">Эти контакты автоматически попадают в смету для клиента.</p><div class="row"><div class="grow"><span class="lbl">Имя</span><input data-f="eng" data-k="name" value="'+esc(e.name||'')+'" autocomplete="name"></div></div><div class="row"><div class="grow"><span class="lbl">Телефон</span><input type="tel" data-f="eng" data-k="phone" value="'+esc(e.phone||'')+'" autocomplete="tel"></div></div>'+(both?'<button class="btn pri" style="width:100%" data-a="engdone">Готово</button>':'')+'</div>'
+  if(!open)return'<div class="card"><div class="row" style="margin:0"><div class="grow"><span class="lbl">Данные замерщика</span><b>'+esc(e.name)+'</b> · '+tel(e.phone)+'</div><button class="btn" data-a="engedit">Изменить</button></div></div>';
+  return'<div class="card"><h2>Данные замерщика</h2><p class="sub" style="margin-top:-4px">В смету для клиента они не попадают. Их видит администратор, чтобы понимать, чья это смета.</p><div class="row"><div class="grow"><span class="lbl">Имя</span><input data-f="eng" data-k="name" value="'+esc(e.name||'')+'" autocomplete="name"></div></div><div class="row"><div class="grow"><span class="lbl">Телефон</span><input type="tel" data-f="eng" data-k="phone" value="'+esc(e.phone||'')+'" autocomplete="tel"></div></div>'+(both?'<button class="btn pri" style="width:100%" data-a="engdone">Готово</button>':'')+'</div>'
 }
 function tel(p){return'<a href="tel:'+esc(String(p).replace(/[^\d+]/g,''))+'">'+esc(p)+'</a>'}
 function engLine(){var e=S.eng||{};if(!e.name&&!e.phone)return'';return'<b>Инженер:</b> '+esc(e.name||'')+(e.phone?(e.name?' · ':'')+tel(e.phone):'')+'<br>'}
@@ -437,7 +437,7 @@ function tb(k){
 }
 function footEditor(){
   var o=S.open.footedit,h='<div class="card noprint" style="margin-top:12px"><button class="ah" style="padding-top:0" data-a="open" data-k="footedit" aria-expanded="'+!!o+'"><i>'+(o?'▾':'▸')+'</i><span>Оформление сметы: текст, шрифты, картинки</span></button>';
-  if(o)h+='<p class="sub">Верх и низ сметы можно менять: текст, шрифт, размер, цвет, картинки. Выделите текст и нажмите кнопку. Для картинки сначала поставьте курсор, куда её вставить; нажмите на картинку, чтобы изменить её размер или удалить. Изменения сразу видны в смете выше и попадают в PDF (в Excel — только текст).</p><span class="lbl">Верх сметы</span>'+tb('top')+'<div class="rte" contenteditable="true" data-rte="top">'+tplHTML('top')+'</div><span class="lbl">Низ сметы</span>'+tb('bottom')+'<div class="rte" contenteditable="true" data-rte="bottom">'+tplHTML('bottom')+'</div>'+ta('q','Фраза перед контактами инженера',2)+ta('valid','Срок действия (только в режиме КП)',2)+'<button class="btn" style="margin-top:10px" data-a="tplreset">'+(arm==='tpl'?'Точно вернуть стандартное оформление?':'Вернуть стандартное оформление')+'</button>';
+  if(o)h+='<p class="sub">Верх и низ сметы можно менять: текст, шрифт, размер, цвет, картинки. Выделите текст и нажмите кнопку. Для картинки сначала поставьте курсор, куда её вставить; нажмите на картинку, чтобы изменить её размер или удалить. Изменения сразу видны в смете выше и попадают в PDF (в Excel — только текст).</p><span class="lbl">Верх сметы</span>'+tb('top')+'<div class="rte" contenteditable="true" data-rte="top">'+tplHTML('top')+'</div><span class="lbl">Низ сметы</span>'+tb('bottom')+'<div class="rte" contenteditable="true" data-rte="bottom">'+tplHTML('bottom')+'</div>'+ta('valid','Срок действия (только в режиме КП)',2)+'<button class="btn" style="margin-top:10px" data-a="tplreset">'+(arm==='tpl'?'Точно вернуть стандартное оформление?':'Вернуть стандартное оформление')+'</button>';
   return h+'</div>'
 }
 function rteHost(k){return document.querySelector('.rte[data-rte="'+k+'"]')}
@@ -500,7 +500,6 @@ function docModel(em){
   var c=S.client,d=dsc(),R=agg(),e=S.eng||{},B=[],sum=0,sumD=0;
   var M={title:em==='k'?'Коммерческое предложение':em==='s'?'Смета на отделочные работы':'Смета по комнатам',meta:[{l:'Адрес',v:cinfo()||'—'}],date:new Date().toLocaleDateString('ru-RU'),blocks:B,empty:!R.length,top:tplHTML('top')};
   if(c.name)M.meta.push({l:'Клиент',v:c.name+(c.phone?', '+c.phone:'')});
-  if(e.name||e.phone)M.meta.push({l:'Инженер',v:e.name||'',tel:e.phone||''});
   if(!R.length)return M;
   if(em==='r'){
     S.rooms.forEach(function(r){
@@ -531,7 +530,6 @@ function docModel(em){
   B.push({k:'gap'});
   if(d){B.push({k:'tot',t:'Итого по прайсу',v:sum});B.push({k:'tot',t:'Скидка '+f2(d)+'%',v:-(sum-sumD)})}
   B.push({k:'big',t:d?'Итого со скидкой':'Итого',v:sumD});
-  if(e.name||e.phone)B.push({k:'eng',q:ft('q'),name:e.name||'',tel:e.phone||''});
   B.push({k:'sign'});
   if(em==='k')B.push({k:'note',t:ft('valid')});
   B.push({k:'rich',h:tplHTML('bottom')});
@@ -800,7 +798,7 @@ function render(){
 }
 function toast(m){var d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
 function text(){
-  var d=dsc(),o='Честный ремонт квартир\nСмета на ремонт\nНаши работы: https://vk.ru/remont__kvartirspb\n'+(S.client.name?'Клиент: '+S.client.name+'\n':'')+(S.client.phone?'Телефон: '+S.client.phone+'\n':'')+(cinfo()?'Адрес: '+cinfo()+'\n':'')+((S.eng&&(S.eng.name||S.eng.phone))?'Инженер: '+[S.eng.name,S.eng.phone].filter(Boolean).join(', ')+'\n':''),sum=0,sd=0;
+  var d=dsc(),o='Честный ремонт квартир\nСмета на ремонт\nНаши работы: https://vk.ru/remont__kvartirspb\n'+(S.client.name?'Клиент: '+S.client.name+'\n':'')+(S.client.phone?'Телефон: '+S.client.phone+'\n':'')+(cinfo()?'Адрес: '+cinfo()+'\n':''),sum=0,sd=0;
   CATS.concat([['o','Прочее']]).forEach(function(k){
     var X=agg().filter(function(r){return r.p.k===k[0]});if(!X.length)return;
     o+='\n'+k[1].toUpperCase()+'\n';
