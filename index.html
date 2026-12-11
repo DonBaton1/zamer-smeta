@@ -393,9 +393,9 @@ function lines(r){
   S.prices.forEach(function(p){
     var w=r.w[p.id];if(!w||!w.on)return;
     var q=qty(r,p),c=calc(r,p),pp=p;
-    if(c.nm.length)pp=Object.assign({},p,{c:c.pe,n:p.n+' — '+c.nm.join(', '),id:p.id+'|'+c.ids.join(',')});
+    if(c.nm.length)pp=Object.assign({},p,{c:c.pe,n:p.n+' ('+c.nm.join(', ')+')',id:p.id+'|'+c.ids.join(',')});
     L.push({p:pp,q:q,s:q*c.pe});
-    c.fl.forEach(function(o){L.push({p:Object.assign({},p,{id:p.id+'|f|'+o.id,n:p.n+' — '+(o.n||'доп.'),u:'pcs',c:o.v}),q:1,s:o.v})})
+    c.fl.forEach(function(o){L.push({p:Object.assign({},p,{id:p.id+'|f|'+o.id,n:p.n+' ('+(o.n||'доп.')+')',u:'pcs',c:o.v}),q:1,s:o.v})})
   });
   (r.misc||[]).forEach(function(m){var q=num(m.q),c=num(m.c);if(q*c>0)L.push({p:{n:m.n||'Позиция',s:'o',k:'o',ul:m.u,c:c},q:q,s:q*c})});
   return L
