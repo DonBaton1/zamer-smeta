@@ -272,7 +272,7 @@ function allCard(){
   (ALL||[]).forEach(function(u){
     h+='<div class="sbar" style="margin-top:10px">'+esc(u.name||('Замерщик '+u.id.slice(0,4)))+(u.phone?' · '+esc(u.phone):'')+' · смет: '+u.list.length+'</div>';
     u.list.sort(function(a,b){return b.upd-a.upd}).forEach(function(P){
-      var tot=P.rooms.reduce(function(a,r){return a+lines(r).reduce(function(x,l){return x+l.q*dp(l.p.c,P.client)},0)},0),d=new Date(P.upd);
+      var tot=P.rooms.reduce(function(a,r){return a+lines(r,P.client).reduce(function(x,l){return x+l.q*dp(l.p.c,P.client)},0)},0),d=new Date(P.upd);
       h+='<div class="row" style="margin:8px 0;align-items:center"><div class="grow"><b>'+esc(P.client.name||'Без имени')+'</b><br><span class="sub">'+esc(cinfo(P.client)||'Адрес не указан')+' · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+'</span></div><b>'+rub(tot)+'</b><button class="btn" data-a="allopen" data-k="'+P.id+'">Открыть</button></div>'
     })
   });
@@ -388,16 +388,18 @@ function calc(r,p){
   return{pe:pe,nm:nm,fl:fl,ids:ids}
 }
 function optLbl(o,p){return o.k==='p'?'+'+f2(o.v)+'%':o.k==='f'?'+'+f2(o.v)+' ₽':'+'+f2(o.v)+' ₽/'+U[p.u][0]}
-function lines(r){
+function MK(k,cl){cl=cl||S.client;var t=1+num(cl.mk)/100,h=1+num(cl.mh)/100;return t*((k==='wall'||k==='ceil')?h:1)}
+function lines(r,cl){
   var L=[];
   S.prices.forEach(function(p){
     var w=r.w[p.id];if(!w||!w.on)return;
-    var q=qty(r,p),c=calc(r,p),pp=p;
-    if(c.nm.length)pp=Object.assign({},p,{c:c.pe,n:p.n+' ('+c.nm.join(', ')+')',id:p.id+'|'+c.ids.join(',')});
-    L.push({p:pp,q:q,s:q*c.pe});
-    c.fl.forEach(function(o){L.push({p:Object.assign({},p,{id:p.id+'|f|'+o.id,n:p.n+' ('+(o.n||'доп.')+')',u:'pcs',c:o.v}),q:1,s:o.v})})
+    var q=qty(r,p),c=calc(r,p),m=MK(p.k,cl),pe=Math.round(c.pe*m),pp=p;
+    if(c.nm.length||pe!==p.c)pp=Object.assign({},p,{c:pe,n:c.nm.length?p.n+' ('+c.nm.join(', ')+')':p.n,id:c.nm.length?p.id+'|'+c.ids.join(','):p.id});
+    L.push({p:pp,q:q,s:q*pe});
+    c.fl.forEach(function(o){var fv=Math.round(o.v*m);L.push({p:Object.assign({},p,{id:p.id+'|f|'+o.id,n:p.n+' ('+(o.n||'доп.')+')',u:'pcs',c:fv}),q:1,s:fv})})
   });
-  (r.misc||[]).forEach(function(m){var q=num(m.q),c=num(m.c);if(q*c>0)L.push({p:{n:m.n||'Позиция',s:'o',k:'o',ul:m.u,c:c},q:q,s:q*c})});
+  var mt=MK('o',cl);
+  (r.misc||[]).forEach(function(mm){var q=num(mm.q),c=Math.round(num(mm.c)*mt);if(q*c>0)L.push({p:{n:mm.n||'Позиция',s:'o',k:'o',ul:mm.u,c:c},q:q,s:q*c})});
   return L
 }
 function ul(l){return l.p.ul||U[l.p.u][0]}
@@ -455,8 +457,8 @@ function syncPlan(r){
   document.querySelectorAll('[data-f="wl"]').forEach(function(e){e.value=f2(wv(r,+e.dataset.i))})
 }
 function itemRow(r,p){
-  var w=r.w[p.id]||{},on=!!w.on,q=qty(r,p),c=calc(r,p),tot=q*c.pe+c.fl.reduce(function(a,o){return a+o.v},0),hasO=p.o&&p.o.length;
-  var h='<div class="w"><label><input type="checkbox" data-f="on" data-id="'+p.id+'"'+(on?' checked':'')+'><span>'+esc(p.n)+'<br><span class="sub">'+f2(p.c)+' ₽ за '+U[p.u][0]+(hasO&&!on?' · есть доп. позиции':'')+'</span></span></label>';
+  var w=r.w[p.id]||{},on=!!w.on,q=qty(r,p),c=calc(r,p),m=MK(p.k),tot=q*Math.round(c.pe*m)+c.fl.reduce(function(a,o){return a+Math.round(o.v*m)},0),hasO=p.o&&p.o.length;
+  var h='<div class="w"><label><input type="checkbox" data-f="on" data-id="'+p.id+'"'+(on?' checked':'')+'><span>'+esc(p.n)+'<br><span class="sub">'+f2(Math.round(p.c*m))+' ₽ за '+U[p.u][0]+(hasO&&!on?' · есть доп. позиции':'')+'</span></span></label>';
   if(on)h+='<input class="q" inputmode="decimal" data-f="wq" data-id="'+p.id+'" value="'+(w.q!=null&&w.q!==''?esc(w.q):f2(q))+'" aria-label="Объём, '+U[p.u][0]+'"><div class="sum">'+rub(tot)+'</div>';
   h+='</div>';
   if(on&&hasO)h+='<div class="opts">'+p.o.map(function(o){return'<label class="opt"><input type="checkbox" data-f="ox" data-id="'+p.id+'" data-o="'+o.id+'"'+(w.ox&&w.ox[o.id]?' checked':'')+'><span>'+esc(o.n||'доп.')+' <span class="sub">'+optLbl(o,p)+'</span></span></label>'}).join('')+'</div>';
@@ -528,14 +530,14 @@ function vObjs(){
   var BL=hs(JSON.stringify([{name:'',phone:'',addr:'',ent:'',apt:''},[newRoom('Комната 1')]])),L=S.projects.filter(function(P){return P.sig!==BL}).sort(function(a,b){return b.upd-a.upd});
   if(!L.length)h+='<div class="card"><p>Объектов пока нет. Нажмите «+ Новый объект», чтобы начать замер.</p></div>';
   L.forEach(function(P){
-    var tot=P.rooms.reduce(function(a,r){return a+lines(r).reduce(function(x,l){return x+l.q*dp(l.p.c,P.client)},0)},0),act=P.id===S.aid,d=new Date(P.upd);
+    var tot=P.rooms.reduce(function(a,r){return a+lines(r,P.client).reduce(function(x,l){return x+l.q*dp(l.p.c,P.client)},0)},0),act=P.id===S.aid,d=new Date(P.upd);
     h+='<div class="card" style="'+(act?'border:2px solid var(--ac)':'')+'"><b>'+esc(P.client.name||'Без имени')+'</b>'+(act?' <span class="sub">· открыт</span>':'')+'<br><span class="sub">'+esc(cinfo(P.client)||'Адрес не указан')+'</span><div class="tot"><span class="sub">'+P.rooms.length+' комн. · изм. '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span><b>'+rub(tot)+'</b></div><div class="row"><button class="btn pri grow" data-a="openp" data-k="'+P.id+'">Открыть</button><button class="btn" data-a="dupp" data-k="'+P.id+'">Копия</button><button class="btn dng" data-a="delproj" data-k="'+P.id+'">'+(arm==='pr'+P.id?'Точно?':'Удалить')+'</button></div></div>'
   });
   h+='<div class="card"><div class="row" style="margin:0"><div class="grow"><span class="lbl">Аккаунт · '+(ADMIN?'администратор':'замерщик')+'</span><b style="word-break:break-all">'+esc(CU?CU.email:'')+'</b><br><span class="sub">'+esc(CST||'')+'</span></div><button class="btn" data-a="cloudrefresh">Обновить</button><button class="btn dng" data-a="logout">Выйти</button></div></div>';
   return h
 }
 function vClient(){
-  return'<h1>Клиент и объект</h1><p class="sub">Сохраняется автоматически. Все замеры — на вкладке «Объекты».</p><div class="card"><div class="row">'+fld('name','Имя клиента','text','autocomplete="name"')+'</div><div class="row">'+fld('phone','Телефон','tel','autocomplete="tel"')+'</div><div class="row">'+fld('addr','Адрес (город, улица, дом)','text','autocomplete="street-address"')+'</div><div class="row">'+fld('ent','Подъезд','text','inputmode="numeric"')+fld('apt','Квартира','text','inputmode="numeric"')+'</div><div class="row">'+fld('disc','Скидка клиенту, %','text','inputmode="decimal"')+'</div></div><button class="btn pri" style="width:100%" data-a="tab" data-i="m">Перейти к замеру</button>'
+  return'<h1>Клиент и объект</h1><p class="sub">Сохраняется автоматически. Все замеры — на вкладке «Объекты».</p><div class="card"><div class="row">'+fld('name','Имя клиента','text','autocomplete="name"')+'</div><div class="row">'+fld('phone','Телефон','tel','autocomplete="tel"')+'</div><div class="row">'+fld('addr','Адрес (город, улица, дом)','text','autocomplete="street-address"')+'</div><div class="row">'+fld('ent','Подъезд','text','inputmode="numeric"')+fld('apt','Квартира','text','inputmode="numeric"')+'</div><div class="row">'+fld('mk','Надбавка на всю смету, %','text','inputmode="decimal"')+'</div><div class="row">'+fld('mh','Надбавка за высоту, % (только стены и потолок)','text','inputmode="decimal"')+'</div><div class="row">'+fld('disc','Скидка клиенту, %','text','inputmode="decimal"')+'</div><p class="sub" style="margin:0">Надбавки увеличивают цены позиций в смете, скидка считается уже после них.</p></div><button class="btn pri" style="width:100%" data-a="tab" data-i="m">Перейти к замеру</button>'
 }
 function agg(){
   var M={};
