@@ -94,6 +94,8 @@ svg.plan{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-w
 .rte{min-height:90px;border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--sf);margin-bottom:12px;overflow-wrap:anywhere;outline:none}.rte:focus{border-color:var(--ac)}.rte p,.rte div{margin:4px 0}.rte img{max-width:100%;height:auto;display:block;margin:6px auto;cursor:pointer}.rte img.sel{outline:3px solid var(--ac)}.rte ul{margin:4px 0 4px 18px;padding:0}
 .tb{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.tb button,.tb select{flex:none;min-height:40px;min-width:40px;padding:4px 10px;width:auto}
 .opts{padding:0 0 8px 34px;display:flex;flex-wrap:wrap;gap:2px 16px}.opt{display:flex;gap:8px;align-items:center;font-size:14px;min-height:38px}.opt input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--bl)}
+.old{color:var(--mut);font-weight:400;font-size:13px}.rv{text-align:right}
+.pi{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:44px;margin-bottom:6px}.pi b{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media print{.doc{border:0}}
 </style>
 </head>
@@ -155,7 +157,7 @@ if(!S.v2){S.v2=1;if(!S.prices.some(function(p){return p.k==='slope'})){S.prices=
 if(!S.client)S.client={name:'',phone:'',addr:'',ent:'',apt:''};
 function newProj(){var P={id:'o'+Date.now()+Math.floor(Math.random()*1000),client:{name:'',phone:'',addr:'',ent:'',apt:''},rooms:[newRoom('Комната 1')],cur:0,upd:Date.now()};P.sig=hs(JSON.stringify([P.client,P.rooms]));return P}
 function pick(id){var P=S.projects.filter(function(p){return p.id===id})[0]||S.projects[0];S.aid=P.id;S.rooms=P.rooms;S.client=P.client;S.cur=Math.min(P.cur||0,P.rooms.length-1)}
-try{var N=JSON.parse(localStorage.getItem('zs4'));if(N&&N.projects&&N.projects.length){['prices','open','pc','tab','projects','aid','eng','foot','tpl','mode','v2','v3','v4'].forEach(function(k){if(N[k]!=null)S[k]=N[k]});pick(S.aid)}}catch(e){}
+try{var N=JSON.parse(localStorage.getItem('zs4'));if(N&&N.projects&&N.projects.length){['prices','open','pc','tab','projects','aid','eng','foot','tpl','fd','mode','v2','v3','v4'].forEach(function(k){if(N[k]!=null)S[k]=N[k]});pick(S.aid)}}catch(e){}
 if(!S.projects){var P0={id:'o'+Date.now(),client:S.client,rooms:S.rooms,cur:S.cur,upd:Date.now()};P0.sig=hs(JSON.stringify([P0.client,P0.rooms]));S.projects=[P0];S.aid=P0.id}
 if(!S.v3){S.v3=1;S.prices.forEach(function(p){if(p.k==='slope'&&p.u==='lm')p.u='slope'})}
 if(!S.v4){S.v4=1;if(!S.prices.some(function(p){return p.s==='p'}))TILE.forEach(function(a,j){S.prices.push({id:'tp'+j,k:a[0],s:'p',n:a[2],u:a[3],c:a[4]})})}
@@ -386,6 +388,8 @@ function vObjs(){
 function vClient(){
   return'<h1>Клиент и объект</h1><p class="sub">Сохраняется автоматически. Все замеры — на вкладке «Объекты».</p><div class="card"><div class="row">'+fld('name','Имя клиента','text','autocomplete="name"')+'</div><div class="row">'+fld('phone','Телефон','tel','autocomplete="tel"')+'</div><div class="row">'+fld('addr','Адрес (город, улица, дом)','text','autocomplete="street-address"')+'</div><div class="row">'+fld('ent','Подъезд','text','inputmode="numeric"')+fld('apt','Квартира','text','inputmode="numeric"')+'</div><div class="row">'+fld('mk','Надбавка на всю смету, %','text','inputmode="decimal"')+'</div><div class="row">'+fld('mh','Надбавка за высоту, % (только стены и потолок)','text','inputmode="decimal"')+'</div><div class="row">'+fld('disc','Скидка клиенту, %','text','inputmode="decimal"')+'</div><p class="sub" style="margin:0">Надбавки увеличивают цены позиций в смете, скидка считается уже после них.</p></div><button class="btn pri" style="width:100%" data-a="tab" data-i="m">Перейти к замеру</button>'
 }
+function FDv(){return Math.max(0,Math.min(60,num(S.fd)))}
+function POf(c){var f=FDv();return f>0?Math.round(dp(c)/(1-f/100)):c}
 function agg(){
   var M={};
   S.rooms.forEach(function(r){lines(r).forEach(function(l){var k=l.p.id||('m|'+l.p.n+'|'+l.p.c+'|'+l.p.ul);if(!M[k])M[k]={p:l.p,q:0};M[k].q+=l.q})});
@@ -515,7 +519,7 @@ function htmlLines(html){
 }
 var DS={d:'Демонтажные работы',r:'Черновые работы',f:'Чистовая отделка',p:'Плиточные работы',o:'Прочее'};
 function docModel(em){
-  var c=S.client,d=dsc(),R=agg(),e=S.eng||{},B=[],sum=0,sumD=0;
+  var c=S.client,d=dsc(),fd=FDv(),sh=d>0||fd>0,PO=POf,R=agg(),e=S.eng||{},B=[],sum=0,sumD=0;
   var M={title:em==='k'?'Коммерческое предложение':em==='s'?'Смета на отделочные работы':'Смета по комнатам',meta:[{l:'Адрес',v:cinfo()||'—'}],date:new Date().toLocaleDateString('ru-RU'),blocks:B,empty:!R.length,top:tplHTML('top')};
   if(c.name)M.meta.push({l:'Клиент',v:c.name+(c.phone?', '+c.phone:'')});
   if(!R.length)return M;
@@ -527,33 +531,33 @@ function docModel(em){
         var A=L.filter(function(l){return l.p.k===k[0]});if(!A.length)return;
         B.push({k:'sbar',t:k[1]});
         A.sort(function(a,b){return'drfpo'.indexOf(a.p.s)-'drfpo'.indexOf(b.p.s)});
-        A.forEach(function(l){var p=dp(l.p.c),v=l.q*p;B.push({k:'row',n:l.p.n,u:ul(l),q:l.q,p:p,pl:l.p.c,v:v,st:DS[l.p.s]});rs+=v;sum+=l.q*l.p.c})
+        A.forEach(function(l){var p=dp(l.p.c),v=l.q*p;B.push({k:'row',n:l.p.n,u:ul(l),q:l.q,p:p,pl:PO(l.p.c),vo:l.q*PO(l.p.c),fk:fd>0,v:v,st:DS[l.p.s]});rs+=v;sum+=l.q*PO(l.p.c)})
       });
       sumD+=rs;B.push({k:'sg',t:'Итого по комнате',v:rs})
     })
   }else CATS.concat([['o','Прочее']]).forEach(function(k){
     var X=R.filter(function(r){return r.p.k===k[0]});if(!X.length)return;
-    var cs=0,cd=0;X.forEach(function(r){cs+=r.q*r.p.c;cd+=r.q*dp(r.p.c)});sum+=cs;sumD+=cd;
+    var cs=0,cd=0;X.forEach(function(r){cs+=r.q*PO(r.p.c);cd+=r.q*dp(r.p.c)});sum+=cs;sumD+=cd;
     B.push({k:'bar',t:k[1].toUpperCase()});
-    if(em==='k'){B.push({k:'kp',names:X.map(function(r){return r.p.n}),v:cs});if(d)B.push({k:'sg',t:'итог со скидкой',v:cd})}
+    if(em==='k'){B.push({k:'kp',names:X.map(function(r){return r.p.n}),v:cs});if(sh)B.push({k:'sg',t:'итог со скидкой',v:cd})}
     else{
       ['d','r','f','p','o'].forEach(function(st){
         var Y=X.filter(function(r){return r.p.s===st});if(!Y.length)return;
         B.push({k:'sbar',t:DS[st]});
-        Y.forEach(function(r){var p=dp(r.p.c);B.push({k:'row',n:r.p.n,u:ul(r),q:r.q,p:p,pl:r.p.c,v:r.q*p,lst:!!d})})
+        Y.forEach(function(r){var p=dp(r.p.c);B.push({k:'row',n:r.p.n,u:ul(r),q:r.q,p:p,pl:PO(r.p.c),vo:r.q*PO(r.p.c),fk:fd>0,v:r.q*p,lst:sh})})
       });
-      B.push({k:'sg',t:'итого'+(d?' со скидкой':''),v:cd})
+      B.push({k:'sg',t:'итого'+(sh?' со скидкой':''),v:cd})
     }
   });
   B.push({k:'gap'});
-  if(d){B.push({k:'tot',t:'Итого по прайсу',v:sum});B.push({k:'tot',t:'Скидка '+f2(d)+'%',v:-(sum-sumD)})}
-  B.push({k:'big',t:d?'Итого со скидкой':'Итого',v:sumD});
+  if(sh){B.push({k:'tot',t:fd>0?'Итого без скидки':'Итого по прайсу',v:sum});B.push({k:'tot',t:'Скидка '+f2(fd>0?fd:d)+'%',v:-(sum-sumD)})}
+  B.push({k:'big',t:sh?'Итого со скидкой':'Итого',v:sumD});
   B.push({k:'sign'});
   if(em==='k')B.push({k:'note',t:ft('valid')});
   B.push({k:'rich',h:tplHTML('bottom')});
   return M
 }
-function rsub(b){return(b.st?b.st+' · ':'')+f2(b.q)+' '+b.u+' × '+f2(b.p)+' ₽'+(b.lst?' (по прайсу '+f2(b.pl)+' ₽)':'')}
+function rsub(b){return(b.st?b.st+' · ':'')+f2(b.q)+' '+b.u+' × '+f2(b.p)+' ₽'+(b.lst?' ('+(b.fk?'без скидки ':'по прайсу ')+f2(b.pl)+' ₽)':'')}
 function mv(v){return v<0?'− '+rub(-v):rub(v)}
 function docHTML(M){
   var h='<div class="doc"><div class="rt" id="docTop">'+M.top+'</div><div class="dt">'+esc(M.title)+'</div><div class="dm">';
@@ -563,7 +567,7 @@ function docHTML(M){
   M.blocks.forEach(function(b){
     if(b.k==='bar')h+='<div class="bar">'+esc(b.t)+'</div>';
     else if(b.k==='sbar')h+='<div class="sbar">'+esc(b.t)+'</div>';
-    else if(b.k==='row')h+='<div class="tot"><span>'+esc(b.n)+'<br><span class="sub">'+rsub(b)+'</span></span><b>'+rub(b.v)+'</b></div>';
+    else if(b.k==='row')h+='<div class="tot"><span>'+esc(b.n)+'<br><span class="sub">'+rsub(b)+'</span></span><span class="rv">'+(b.fk?'<s class="old">'+rub(b.vo)+'</s><br>':'')+'<b>'+rub(b.v)+'</b></span></div>';
     else if(b.k==='kp')h+='<div class="kp"><div class="kl">'+b.names.map(esc).join('<br>')+'</div><div class="ks"><span class="sub">комп</span><b>'+rub(b.v)+'</b></div></div>';
     else if(b.k==='sg')h+='<div class="tot sg"><span>'+esc(b.t)+'</span><b>'+rub(b.v)+'</b></div>';
     else if(b.k==='gap')h+='<div style="height:8px"></div>';
@@ -685,7 +689,9 @@ async function buildPDF(M){
       ft2('400',25);L=wrap(b.n,AW);ft2('400',21);SL=wrap(rsub(b),AW);h=L.length*32+SL.length*27+20;need(h);
       ft2('400',25);L.forEach(function(l,j){txt(l,MX+14,y+8+j*32,INK)});
       ft2('400',21);SL.forEach(function(l,j){txt(l,MX+14,y+8+L.length*32+j*27,GR)});
-      ft2('700',26);txt(rub(b.v),MX+CW-14,y+8,INK,'right');y+=h;line(y-2,LN,2)
+      ft2('700',26);txt(rub(b.v),MX+CW-14,y+8,INK,'right');
+      if(b.fk){var wa=P.x.measureText(rub(b.v)).width;ft2('400',22);var ot=rub(b.vo),ow=P.x.measureText(ot).width,ox=MX+CW-14-wa-26;txt(ot,ox,y+11,GR,'right');rect(ox-ow,y+23,ow,2,GR)}
+      y+=h;line(y-2,LN,2)
     }
     else if(k==='kp'){
       ft2('400',23);var first=true;
@@ -745,25 +751,27 @@ function zipFiles(files){
 }
 function buildXLSX(M){
   var X=[],mg=[],n=0,H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  var FK=!M.blocks.some(function(b){return b.k==='kp'})&&M.blocks.some(function(b){return b.fk}),LC=FK?'F':'E',CC=FK?['B','C','D','E','F']:['B','C','D','E'];
   function ex(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
   function cs(ref,t,s){return t===''?'<c r="'+ref+'" s="'+s+'"/>':'<c r="'+ref+'" t="inlineStr" s="'+s+'"><is><t xml:space="preserve">'+ex(t)+'</t></is></c>'}
   function cn(ref,v,s){return'<c r="'+ref+'" s="'+s+'"><v>'+(Math.round(v*100)/100)+'</v></c>'}
   function row(f,ht){n++;X.push('<row r="'+n+'"'+(ht?' ht="'+ht+'" customHeight="1"':'')+'>'+f(n)+'</row>')}
-  function span(t,s,ht){row(function(i){return cs('A'+i,t,s)+['B','C','D','E'].map(function(c){return'<c r="'+c+i+'" s="'+s+'"/>'}).join('')},ht);mg.push('A'+n+':E'+n)}
+  function span(t,s,ht){row(function(i){return cs('A'+i,t,s)+CC.map(function(c){return'<c r="'+c+i+'" s="'+s+'"/>'}).join('')},ht);mg.push('A'+n+':'+LC+n)}
   htmlLines(M.top).forEach(function(l){span(l,4,20)});
   span(M.title,1,30);
   M.meta.forEach(function(m){span(m.l+': '+m.v+(m.tel?(m.v?' · ':'')+m.tel:''),4,20)});
   span(M.date,9,16);n++;
   var kp=M.blocks.some(function(b){return b.k==='kp'});
-  if(!M.empty)row(function(i){return cs('A'+i,'Наименование',10)+cs('B'+i,'Ед. изм.',10)+cs('C'+i,kp?'':'Кол-во',10)+cs('D'+i,kp?'':'Цена, ₽',10)+cs('E'+i,'Сумма, ₽',10)},22);
+  if(!M.empty&&FK)row(function(i){return cs('A'+i,'Наименование',10)+cs('B'+i,'Ед. изм.',10)+cs('C'+i,'Кол-во',10)+cs('D'+i,'Стоимость, ₽',10)+cs('E'+i,'Стоимость со скидкой, ₽',10)+cs('F'+i,'Сумма со скидкой, ₽',10)},34);
+  else if(!M.empty)row(function(i){return cs('A'+i,'Наименование',10)+cs('B'+i,'Ед. изм.',10)+cs('C'+i,kp?'':'Кол-во',10)+cs('D'+i,kp?'':'Цена, ₽',10)+cs('E'+i,'Сумма, ₽',10)},22);
   M.blocks.forEach(function(b){
     var k=b.k;
     if(k==='bar')span(b.t,2,22);
     else if(k==='sbar')span(b.t,3,20);
-    else if(k==='row')row(function(i){return cs('A'+i,b.n+(b.st?' ('+b.st+')':''),5)+cs('B'+i,b.u,6)+cn('C'+i,b.q,7)+cn('D'+i,b.p,8)+cn('E'+i,b.v,8)},Math.max(18,18*Math.ceil(b.n.length/62)));
+    else if(k==='row')row(function(i){return cs('A'+i,b.n+(b.st?' ('+b.st+')':''),5)+cs('B'+i,b.u,6)+(FK?cn('C'+i,b.q,7)+cn('D'+i,b.pl,8)+cn('E'+i,b.p,8)+cn('F'+i,b.v,8):cn('C'+i,b.q,7)+cn('D'+i,b.p,8)+cn('E'+i,b.v,8))},Math.max(18,18*Math.ceil(b.n.length/62)));
     else if(k==='kp')row(function(i){return cs('A'+i,b.names.join('\n'),5)+cs('B'+i,'комп',6)+cs('C'+i,'',5)+cs('D'+i,'',5)+cn('E'+i,b.v,8)},16*b.names.length+6);
-    else if(k==='sg'||k==='tot')row(function(i){return cs('A'+i,b.t,k==='sg'?11:19)+cs('B'+i,'',k==='sg'?11:19)+cs('C'+i,'',k==='sg'?11:19)+cs('D'+i,'',k==='sg'?11:19)+cn('E'+i,b.v,k==='sg'?12:20)},20);
-    else if(k==='big')row(function(i){return cs('A'+i,b.t,14)+cs('B'+i,'',14)+cs('C'+i,'',14)+cs('D'+i,'',14)+cn('E'+i,b.v,15)},28);
+    else if(k==='sg'||k==='tot')row(function(i){return cs('A'+i,b.t,k==='sg'?11:19)+cs('B'+i,'',k==='sg'?11:19)+cs('C'+i,'',k==='sg'?11:19)+cs('D'+i,'',k==='sg'?11:19)+(FK?cs('E'+i,'',k==='sg'?11:19):'')+cn(LC+i,b.v,k==='sg'?12:20)},20);
+    else if(k==='big')row(function(i){return cs('A'+i,b.t,14)+cs('B'+i,'',14)+cs('C'+i,'',14)+cs('D'+i,'',14)+(FK?cs('E'+i,'',14):'')+cn(LC+i,b.v,15)},28);
     else if(k==='gap')n++;
     else if(k==='eng')span(b.q+(b.name?' '+b.name:'')+(b.tel?' — '+b.tel:''),16,36);
     else if(k==='sign'){n++;span('Заказчик: ______________ / ______________ /',4,26)}
@@ -771,7 +779,7 @@ function buildXLSX(M){
     else if(k==='rich'){n++;htmlLines(b.h).forEach(function(l){span(l,4,Math.max(18,16*Math.ceil(l.length/90)))})}
     else if(k==='why'){n++;if(b.title)span(b.title,18,20);b.items.forEach(function(it){span('• '+it,4,18)})}
   });
-  var sheet=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="1" width="62" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="17" customWidth="1"/></cols><sheetData>'+X.join('')+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(function(m){return'<mergeCell ref="'+m+'"/>'}).join('')+'</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  var sheet=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="1" width="62" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="17" customWidth="1"/>'+(FK?'<col min="6" max="6" width="17" customWidth="1"/>':'')+'</cols><sheetData>'+X.join('')+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(function(m){return'<mergeCell ref="'+m+'"/>'}).join('')+'</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
   function xf(f,fl,bd,nf,al){return'<xf numFmtId="'+nf+'" fontId="'+f+'" fillId="'+fl+'" borderId="'+bd+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1"'+(nf?' applyNumberFormat="1"':'')+' applyAlignment="1"><alignment '+al+'/></xf>'}
   var C='horizontal="center" vertical="center" wrapText="1"',Lw='horizontal="left" vertical="center" wrapText="1"',R='horizontal="right" vertical="center"';
   var styles=H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0&quot; ₽&quot;"/></numFmts><fonts count="6"><font><sz val="11"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF6B6459"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF231F20"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F4A12"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7EBCF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF1E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBF1DA"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDDD3C0"/></left><right style="thin"><color rgb="FFDDD3C0"/></right><top style="thin"><color rgb="FFDDD3C0"/></top><bottom style="thin"><color rgb="FFDDD3C0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="21">'
@@ -793,19 +801,32 @@ function optUI(p,i){
   }
   return h
 }
+function fdCard(){
+  var f=FDv(),ex=f>0?'Пример: цена в прайсе 1 000 ₽ → клиент увидит '+rub(Math.round(1000/(1-f/100)))+' и «со скидкой» 1 000 ₽ (скидка '+f2(f)+'%).':'Сейчас выключено: клиент видит обычные цены.';
+  return'<div class="card"><h2>Фиктивная скидка в смете</h2><p class="sub" style="margin-top:-4px">Цены в прайсе не меняются. В смете для клиента показываются стоимость, скидка и стоимость со скидкой, а стоимость со скидкой равна цене из прайса. 0 — выключено.</p><div class="row"><div class="grow"><span class="lbl">Размер скидки, %</span><input inputmode="decimal" data-f="fd" value="'+(f?f2(f):'')+'" placeholder="0"></div></div><p class="sub" style="margin:0">'+ex+'</p></div>'
+}
+function priceItem(p,i){
+  var o=S.open['pi'+p.id];
+  if(!o)return'<button class="pi" data-a="open" data-k="pi'+p.id+'"><span>'+esc(p.n)+(p.o&&p.o.length?' <span class="sub">+'+p.o.length+' доп.</span>':'')+'</span><b>'+f2(p.c)+' ₽</b></button>';
+  var h='<div class="pr"><div class="row"><input data-f="pn" data-i="'+i+'" value="'+esc(p.n)+'" aria-label="Название работы"><button class="btn" data-a="open" data-k="pi'+p.id+'" aria-label="Свернуть">▴</button><button class="btn dng" data-a="delp" data-i="'+i+'" aria-label="Удалить">✕</button></div><div class="row"><select data-f="pu" data-i="'+i+'">';
+  Object.keys(U).forEach(function(k){h+='<option value="'+k+'"'+(p.u===k?' selected':'')+'>'+U[k][1]+' ('+U[k][0]+')</option>'});
+  return h+'</select><input inputmode="decimal" data-f="pc" data-i="'+i+'" value="'+f2(p.c)+'" aria-label="Цена, ₽" style="max-width:100px"></div>'+optUI(p,i)+'</div>'
+}
 function vPrice(){
-  var h='<h1>Прайс работ</h1><p class="sub">Правки применяются ко всем комнатам. Объём можно поправить вручную в самой комнате.</p><div class="chips">';
-  CATS.forEach(function(c){h+='<button class="chip'+(S.pc===c[0]?' on':'')+'" data-a="pc" data-k="'+c[0]+'">'+c[1]+'</button>'});
-  h+='</div>';
-  stg(S.pc).forEach(function(s){
-    h+='<h2 style="margin-top:12px">'+s[1]+'</h2>';
-    S.prices.forEach(function(p,i){
-      if(p.k!==S.pc||p.s!==s[0])return;
-      h+='<div class="pr"><div class="row"><input data-f="pn" data-i="'+i+'" value="'+esc(p.n)+'" aria-label="Название работы"><button class="btn dng" data-a="delp" data-i="'+i+'" aria-label="Удалить">✕</button></div><div class="row"><select data-f="pu" data-i="'+i+'">';
-      Object.keys(U).forEach(function(k){h+='<option value="'+k+'"'+(p.u===k?' selected':'')+'>'+U[k][1]+' ('+U[k][0]+')</option>'});
-      h+='</select><input inputmode="decimal" data-f="pc" data-i="'+i+'" value="'+f2(p.c)+'" aria-label="Цена, ₽" style="max-width:100px"></div>'+optUI(p,i)+'</div>'
+  var h='<h1>Прайс работ</h1><p class="sub">Правки применяются ко всем комнатам. Нажмите на раздел, чтобы раскрыть его, и на позицию, чтобы изменить.</p>'+fdCard();
+  CATS.forEach(function(c){
+    var cnt=S.prices.filter(function(p){return p.k===c[0]}).length,op=S.open['pr.'+c[0]];
+    h+='<div class="card acc"><button class="ah" data-a="open" data-k="pr.'+c[0]+'" aria-expanded="'+!!op+'"><i>'+(op?'▾':'▸')+'</i><span>'+c[1]+'</span><span class="sub">'+cnt+' поз.</span></button>';
+    if(op)stg(c[0]).forEach(function(s){
+      var key='pr.'+c[0]+'.'+s[0],so=S.open[key],n=S.prices.filter(function(p){return p.k===c[0]&&p.s===s[0]}).length;
+      h+='<button class="ah sh" data-a="open" data-k="'+key+'" aria-expanded="'+!!so+'"><i>'+(so?'▾':'▸')+'</i><span>'+s[1]+'</span><span class="sub">'+n+'</span></button>';
+      if(so){
+        h+='<div class="in">';
+        S.prices.forEach(function(p,i){if(p.k===c[0]&&p.s===s[0])h+=priceItem(p,i)});
+        h+='<button class="btn" style="margin:4px 0 8px" data-a="addp" data-k="'+s[0]+'" data-c="'+c[0]+'">+ Добавить в «'+s[1]+'»</button></div>'
+      }
     });
-    h+='<button class="btn" data-a="addp" data-k="'+s[0]+'">+ Добавить в «'+s[1]+'»</button>'
+    h+='</div>'
   });
   return h+'<div class="row" style="margin-top:16px"><button class="btn dng grow" data-a="resetp">'+(arm==='prices'?'Точно сбросить весь прайс?':'Сбросить прайс')+'</button></div>'
 }
@@ -824,13 +845,13 @@ function render(){
 }
 function toast(m){var d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
 function text(){
-  var d=dsc(),o='Честный ремонт квартир\nСмета на ремонт\nНаши работы: https://vk.ru/remont__kvartirspb\n'+(S.client.name?'Клиент: '+S.client.name+'\n':'')+(S.client.phone?'Телефон: '+S.client.phone+'\n':'')+(cinfo()?'Адрес: '+cinfo()+'\n':''),sum=0,sd=0;
+  var d=dsc(),fd=FDv(),o='Честный ремонт квартир\nСмета на ремонт\nНаши работы: https://vk.ru/remont__kvartirspb\n'+(S.client.name?'Клиент: '+S.client.name+'\n':'')+(S.client.phone?'Телефон: '+S.client.phone+'\n':'')+(cinfo()?'Адрес: '+cinfo()+'\n':''),sum=0,sd=0;
   CATS.concat([['o','Прочее']]).forEach(function(k){
     var X=agg().filter(function(r){return r.p.k===k[0]});if(!X.length)return;
     o+='\n'+k[1].toUpperCase()+'\n';
-    X.forEach(function(r){var p=dp(r.p.c);o+='['+SN[r.p.s]+'] '+r.p.n+': '+f2(r.q)+' '+ul(r)+' × '+f2(p)+' = '+rub(r.q*p)+'\n';sum+=r.q*r.p.c;sd+=r.q*p})
+    X.forEach(function(r){var p=dp(r.p.c);o+='['+SN[r.p.s]+'] '+r.p.n+': '+f2(r.q)+' '+ul(r)+' × '+f2(p)+' ₽'+(fd>0?' (без скидки '+f2(POf(r.p.c))+' ₽)':'')+' = '+rub(r.q*p)+'\n';sum+=r.q*POf(r.p.c);sd+=r.q*p})
   });
-  return o+'\n'+(d?'Итого по прайсу: '+rub(sum)+'\nСкидка '+f2(d)+'%: −'+rub(sum-sd)+'\nИтого со скидкой: ':'Итого: ')+rub(sd)
+  return o+'\n'+((d>0||fd>0)?(fd>0?'Итого без скидки: ':'Итого по прайсу: ')+rub(sum)+'\nСкидка '+f2(fd>0?fd:d)+'%: −'+rub(sum-sd)+'\nИтого со скидкой: ':'Итого: ')+rub(sd)
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-a]');if(!b)return;
@@ -860,7 +881,7 @@ document.addEventListener('click',function(e){
   else if(a==='addm')r.misc.push({n:'',u:'шт.',q:1,c:0});
   else if(a==='delm')r.misc.splice(i,1);
   else if(a==='pc')S.pc=b.dataset.k;
-  else if(a==='addp')S.prices.push({id:'p'+Date.now(),k:S.pc,s:b.dataset.k,n:'Новая работа',u:'floor',c:0});
+  else if(a==='addp'){var np2={id:'p'+Date.now(),k:b.dataset.c||S.pc,s:b.dataset.k,n:'Новая работа',u:'floor',c:0};S.prices.push(np2);S.open['pi'+np2.id]=true;S.open['pr.'+np2.k]=true;S.open['pr.'+np2.k+'.'+np2.s]=true}
   else if(a==='addopt'){var pr=S.prices[i];pr.o=pr.o||[];pr.o.push({id:'o'+Date.now().toString(36)+Math.floor(Math.random()*1000),n:'',k:'u',v:0});S.open['po'+pr.id]=true}
   else if(a==='delopt'){S.prices[i].o.splice(+b.dataset.j,1)}
   else if(a==='delp')S.prices.splice(i,1);
@@ -874,7 +895,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){
   var el=e.target,f=el.dataset.f;if(!f||f==='wl')return;
-  if(!ADMIN&&(f==='pn'||f==='pu'||f==='pc'||f==='foot'||f==='onm'||f==='okd'||f==='ovl'))return;
+  if(!ADMIN&&(f==='fd'||f==='pn'||f==='pu'||f==='pc'||f==='foot'||f==='onm'||f==='okd'||f==='ovl'))return;
   var r=S.rooms[S.cur],i=+el.dataset.i,v=el.value,id=el.dataset.id;
   if(f==='eng'){S.eng=S.eng||{name:'',phone:''};S.eng[el.dataset.k]=v}
   else if(f==='foot'){S.foot=S.foot||{};S.foot[el.dataset.k]=v}
@@ -895,6 +916,7 @@ document.addEventListener('change',function(e){
   else if(f==='onm')S.prices[i].o[+el.dataset.j].n=v;
   else if(f==='okd')S.prices[i].o[+el.dataset.j].k=v;
   else if(f==='ovl')S.prices[i].o[+el.dataset.j].v=num(v);
+  else if(f==='fd')S.fd=Math.max(0,Math.min(60,num(v)));
   else if(f==='pn')S.prices[i].n=v;
   else if(f==='pu')S.prices[i].u=v;
   else if(f==='pc')S.prices[i].c=num(v);
