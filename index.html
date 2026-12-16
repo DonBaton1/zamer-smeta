@@ -101,7 +101,7 @@ svg.plan{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-w
 .tb{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.tb button,.tb select{flex:none;min-height:40px;min-width:40px;padding:4px 10px;width:auto}
 .opts{padding:0 0 8px 34px;display:flex;flex-wrap:wrap;gap:2px 16px}.opt{display:flex;gap:8px;align-items:center;font-size:14px;min-height:38px}.opt input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--bl)}
 .old{color:var(--mut);font-weight:400;font-size:13px}.rv{text-align:right}
-.pi{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:44px;margin-bottom:6px}.pi b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pi{display:flex;gap:6px;margin-bottom:6px}.pil{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:44px}.pil b{white-space:nowrap;font-variant-numeric:tabular-nums}.mv{flex:none;width:44px;min-height:44px;border:1px solid var(--ln);background:var(--sf);border-radius:8px;font-size:18px;padding:0}.mv:disabled{opacity:.3}
 @media print{.doc{border:0}}
 </style>
 </head>
@@ -117,7 +117,7 @@ var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createCli
 var ADMIN=false,READY=false,CU=null,dirty={},syncT=null,syncing=false,CST='';
 var UR=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
-var U={floor:['м²','От площади пола'],ceil:['м²','От площади потолка'],wall:['м²','От площади стен'],perim:['м.п.','От периметра'],pcs:['шт.','Штуки'],man:['м²','Площадь, вручную'],lm:['м.п.','Метры, вручную'],slope:['м.п.','Откосы окон (авто)']};
+var U={floor:['м²','От площади пола'],ceil:['м²','От площади потолка'],wall:['м²','От площади стен'],perim:['м.п.','От периметра'],pcs:['шт.','Штуки'],man:['м²','Площадь, вручную'],lm:['м.п.','Метры, вручную'],slope:['м.п.','Откосы окон (авто)'],kmpl:['кмпл','Комплект']};
 var CATS=[['floor','Пол'],['wall','Стены'],['slope','Откосы'],['ceil','Потолок'],['el','Электрика'],['pl','Сантехника']];
 var STG=[['d','Демонтаж'],['r','Черновые работы'],['f','Чистовые работы']];
 var SN={d:'Демонтаж',r:'Черновые',f:'Чистовые',p:'Плиточные',o:'Прочее'};
@@ -169,7 +169,7 @@ if(!S.v2){S.v2=1;if(!S.prices.some(function(p){return p.k==='slope'})){S.prices=
 if(!S.client)S.client={name:'',phone:'',addr:'',ent:'',apt:''};
 function newProj(){var P={id:uuid(),client:{name:'',phone:'',addr:'',ent:'',apt:''},rooms:[newRoom('Комната 1')],cur:0,upd:Date.now()};P.sig=hs(JSON.stringify([P.client,P.rooms]));return P}
 function pick(id){var P=S.projects.filter(function(p){return p.id===id})[0]||S.projects[0];S.aid=P.id;S.rooms=P.rooms;S.client=P.client;S.cur=Math.min(P.cur||0,P.rooms.length-1)}
-try{var N=JSON.parse(localStorage.getItem('zs4'));if(N&&N.projects&&N.projects.length){['prices','open','pc','tab','projects','aid','eng','foot','tpl','fd','shp','uid','sid','pdel','mode','v2','v3','v4'].forEach(function(k){if(N[k]!=null)S[k]=N[k]});pick(S.aid)}}catch(e){}
+try{var N=JSON.parse(localStorage.getItem('zs4'));if(N&&N.projects&&N.projects.length){['prices','open','pc','tab','projects','aid','eng','foot','tpl','fd','undoP','shp','uid','sid','pdel','mode','v2','v3','v4'].forEach(function(k){if(N[k]!=null)S[k]=N[k]});pick(S.aid)}}catch(e){}
 if(!S.projects){var P0={id:'o'+Date.now(),client:S.client,rooms:S.rooms,cur:S.cur,upd:Date.now()};P0.sig=hs(JSON.stringify([P0.client,P0.rooms]));S.projects=[P0];S.aid=P0.id}
 if(!S.v3){S.v3=1;S.prices.forEach(function(p){if(p.k==='slope'&&p.u==='lm')p.u='slope'})}
 if(!S.v4){S.v4=1;if(!S.prices.some(function(p){return p.s==='p'}))TILE.forEach(function(a,j){S.prices.push({id:'tp'+j,k:a[0],s:'p',n:a[2],u:a[3],c:a[4]})})}
@@ -419,7 +419,7 @@ function opA(r){return(r.ops||[]).reduce(function(a,o){return a+num(o.w)*num(o.h
 function slopeLen(r){return(r.ops||[]).reduce(function(a,o){return o.t==='w'?a+2*num(o.h)+num(o.w):a},0)}
 function wallA(r){return Math.max(0,geom(r).per*r.h-opA(r))}
 function qty(r,p){
-  var g=geom(r),b={floor:g.area,ceil:g.area,wall:wallA(r),perim:g.per,pcs:1,man:0,lm:0,slope:slopeLen(r)}[p.u];
+  var g=geom(r),b={floor:g.area,ceil:g.area,wall:wallA(r),perim:g.per,pcs:1,kmpl:1,man:0,lm:0,slope:slopeLen(r)}[p.u];
   var o=r.w[p.id]&&r.w[p.id].q;return(o!=null&&o!=='')?num(o):b
 }
 function calc(r,p){
@@ -996,9 +996,39 @@ function fdCard(){
   var f=FDv(),ex=f>0?'Пример: цена в прайсе 1 000 ₽ → клиент увидит '+rub(Math.round(1000/(1-f/100)))+' и «со скидкой» 1 000 ₽ (скидка '+f2(f)+'%).':'Сейчас выключено: клиент видит обычные цены.';
   return'<div class="card"><h2>Фиктивная скидка в смете</h2><p class="sub" style="margin-top:-4px">Цены в прайсе не меняются. В смете для клиента показываются стоимость, скидка и стоимость со скидкой, а стоимость со скидкой равна цене из прайса. 0 — выключено.</p><div class="row"><div class="grow"><span class="lbl">Размер скидки, %</span><input inputmode="decimal" data-f="fd" value="'+(f?f2(f):'')+'" placeholder="0"></div></div><p class="sub" style="margin:0">'+ex+'</p></div>'
 }
+var IDX={v:'',scope:'all',round:'1'},PEND=null;
+function rnd(x,r){return Math.max(0,Math.round(x/r)*r)}
+function idxTargets(){return S.prices.filter(function(p){return IDX.scope==='all'||p.k===IDX.scope})}
+function idxPrev(){
+  var v=num(IDX.v),rd=+IDX.round||1,T=idxTargets();
+  if(!v)return'Введите процент, на который нужно изменить цены.';
+  var ex=T[0];return'Будет изменено позиций: '+T.length+'.'+(ex?' Пример: «'+esc(ex.n)+'» '+f2(ex.c)+' → '+f2(rnd(ex.c*(1+v/100),rd))+' ₽.':'')
+}
+function applyIdx(){
+  var v=num(IDX.v),rd=+IDX.round||1;
+  S.undoP={t:Date.now(),prices:JSON.parse(JSON.stringify(S.prices))};
+  idxTargets().forEach(function(p){p.c=rnd(p.c*(1+v/100),rd);(p.o||[]).forEach(function(o){if(o.k!=='p')o.v=rnd(o.v*(1+v/100),rd)})});
+  IDX.v=''
+}
+function idxCard(){
+  var so=function(v,l,cur){return'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+l+'</option>'};
+  var d=S.undoP?new Date(S.undoP.t):null;
+  return'<div class="card" style="margin-top:12px"><h2>Индексация цен</h2><p class="sub" style="margin-top:-4px">Измените цены сразу у всех позиций или у выбранного раздела на нужный процент. Меняются цены работ и доп. позиции в рублях.</p>'
+   +'<div class="row"><div class="grow"><span class="lbl">Изменить на, %</span><input inputmode="decimal" data-idx="v" value="'+esc(IDX.v)+'" placeholder="Например 5 или -3"></div></div>'
+   +'<div class="row"><select data-idx="scope" aria-label="Где менять">'+so('all','Весь прайс',IDX.scope)+CATS.map(function(c){return so(c[0],c[1],IDX.scope)}).join('')+'</select><select data-idx="round" aria-label="Округление">'+so('1','Округлять до 1 ₽',IDX.round)+so('5','до 5 ₽',IDX.round)+so('10','до 10 ₽',IDX.round)+'</select></div>'
+   +'<p class="sub" id="idxp" style="margin:0 0 8px">'+idxPrev()+'</p><button class="btn pri" style="width:100%" data-a="idxapply">Применить</button>'
+   +(d?'<button class="btn" style="width:100%;margin-top:8px" data-a="idxundo">Вернуть прайс до индексации ('+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+')</button>':'')+'</div>'
+}
+function confirmBox(msg,label,pend){
+  PEND=pend;closeSheet();var d=document.createElement('div');d.id='sheet';d.className='sheet noprint';
+  d.innerHTML='<div class="sh-b" data-a="confclose"></div><div class="sh-p"><h2>Вы уверены?</h2><p style="margin:0">'+esc(msg)+'</p><button class="btn dng" data-a="confyes">'+esc(label)+'</button><button class="btn" data-a="confclose">Отмена</button></div>';
+  document.body.appendChild(d)
+}
+document.addEventListener('input',function(e){var el=e.target,k=el.dataset&&el.dataset.idx;if(!k)return;IDX[k]=el.value;var pv=document.getElementById('idxp');if(pv)pv.innerHTML=idxPrev()});
+document.addEventListener('change',function(e){var el=e.target,k=el.dataset&&el.dataset.idx;if(!k)return;IDX[k]=el.value;var pv=document.getElementById('idxp');if(pv)pv.innerHTML=idxPrev()});
 function priceItem(p,i){
   var o=S.open['pi'+p.id];
-  if(!o)return'<button class="pi" data-a="open" data-k="pi'+p.id+'"><span>'+esc(p.n)+(p.o&&p.o.length?' <span class="sub">+'+p.o.length+' доп.</span>':'')+'</span><b>'+f2(p.c)+' ₽</b></button>';
+  if(!o){var fi=true,la=true;S.prices.forEach(function(q,j){if(q.k===p.k&&q.s===p.s){if(j<i)fi=false;if(j>i)la=false}});return'<div class="pi"><button class="pil" data-a="open" data-k="pi'+p.id+'"><span>'+esc(p.n)+(p.o&&p.o.length?' <span class="sub">+'+p.o.length+' доп.</span>':'')+'</span><b>'+f2(p.c)+' ₽</b></button><button class="mv" data-a="mvp" data-i="'+i+'" data-d="-1"'+(fi?' disabled':'')+' aria-label="Выше">↑</button><button class="mv" data-a="mvp" data-i="'+i+'" data-d="1"'+(la?' disabled':'')+' aria-label="Ниже">↓</button></div>'}
   var h='<div class="pr"><div class="row"><input data-f="pn" data-i="'+i+'" value="'+esc(p.n)+'" aria-label="Название работы"><button class="btn" data-a="open" data-k="pi'+p.id+'" aria-label="Свернуть">▴</button><button class="btn dng" data-a="delp" data-i="'+i+'" aria-label="Удалить">✕</button></div><div class="row"><select data-f="pu" data-i="'+i+'">';
   Object.keys(U).forEach(function(k){h+='<option value="'+k+'"'+(p.u===k?' selected':'')+'>'+U[k][1]+' ('+U[k][0]+')</option>'});
   return h+'</select><input inputmode="decimal" data-f="pc" data-i="'+i+'" value="'+f2(p.c)+'" aria-label="Цена, ₽" style="max-width:100px"></div>'+optUI(p,i)+'</div>'
@@ -1019,7 +1049,7 @@ function vPrice(){
     });
     h+='</div>'
   });
-  return h+'<div class="row" style="margin-top:16px"><button class="btn dng grow" data-a="resetp">'+(arm==='prices'?'Точно сбросить весь прайс?':'Сбросить прайс')+'</button></div>'
+  return h+idxCard()
 }
 function head(){
   if(S.tab==='e')return'';
@@ -1051,7 +1081,7 @@ document.addEventListener('click',function(e){
   var a=b.dataset.a,i=+b.dataset.i,r=S.rooms[S.cur];
   if(RO&&['tab','open','em','send','sendclose','sendpdf','sendxlsx','sendtxt','roclose','rocopy'].indexOf(a)<0)return;
   if(RO&&a==='tab'&&(b.dataset.i==='o'||b.dataset.i==='p'))return;
-  if(!ADMIN&&(a==='addp'||a==='delp'||a==='addopt'||a==='delopt'||a==='resetp'||a==='tplreset'||a==='footreset'||a==='rte'||a==='pc'))return;
+  if(!ADMIN&&(a==='mvp'||a==='confyes'||a==='idxapply'||a==='idxundo'||a==='addp'||a==='delp'||a==='addopt'||a==='delopt'||a==='resetp'||a==='tplreset'||a==='footreset'||a==='rte'||a==='pc'))return;
   if(a!=='delroom'&&a!=='resetp'&&a!=='delproj'&&a!=='footreset'&&a!=='tplreset')arm='';
   if(a==='tab'){S.tab=b.dataset.i;window.scrollTo(0,0)}
   else if(a==='newp'){sync();var P1=newProj();S.projects.push(P1);pick(P1.id);S.tab='c'}
@@ -1086,8 +1116,13 @@ document.addEventListener('click',function(e){
   else if(a==='pc')S.pc=b.dataset.k;
   else if(a==='addp'){var np2={id:'p'+Date.now(),k:b.dataset.c||S.pc,s:b.dataset.k,n:'Новая работа',u:'floor',c:0};S.prices.push(np2);S.open['pi'+np2.id]=true;S.open['pr.'+np2.k]=true;S.open['pr.'+np2.k+'.'+np2.s]=true}
   else if(a==='addopt'){var pr=S.prices[i];pr.o=pr.o||[];pr.o.push({id:'o'+Date.now().toString(36)+Math.floor(Math.random()*1000),n:'',k:'u',v:0});S.open['po'+pr.id]=true}
-  else if(a==='delopt'){S.prices[i].o.splice(+b.dataset.j,1)}
-  else if(a==='delp')S.prices.splice(i,1);
+  else if(a==='delopt'){var po2=S.prices[i].o[+b.dataset.j];confirmBox('Удалить доп. позицию «'+(po2.n||'без названия')+'»? Это действие нельзя отменить.','Да, удалить',{a:'opt',id:S.prices[i].id,oid:po2.id});return}
+  else if(a==='delp'){confirmBox('Удалить позицию «'+S.prices[i].n+'»? Это действие нельзя отменить.','Да, удалить',{a:'pos',id:S.prices[i].id});return}
+  else if(a==='mvp'){var dd=+b.dataset.d,p0=S.prices[i],jj=i+dd;while(jj>=0&&jj<S.prices.length&&(S.prices[jj].k!==p0.k||S.prices[jj].s!==p0.s))jj+=dd;if(jj>=0&&jj<S.prices.length){var tm=S.prices[i];S.prices[i]=S.prices[jj];S.prices[jj]=tm}}
+  else if(a==='idxapply'){var iv=num(IDX.v);if(!iv){toast('Введите процент');return}confirmBox('Цены ('+(IDX.scope==='all'?'весь прайс':CATS.filter(function(c){return c[0]===IDX.scope})[0][1])+', позиций: '+idxTargets().length+') изменятся на '+(iv>0?'+':'')+f2(iv)+'%, округление до '+(+IDX.round||1)+' ₽. Потом можно вернуть прайс кнопкой «Вернуть прайс до индексации».','Да, применить',{a:'idx'});return}
+  else if(a==='idxundo'){confirmBox('Вернуть прайс к состоянию до последней индексации? Правки цен, сделанные после неё, тоже пропадут.','Да, вернуть',{a:'undo'});return}
+  else if(a==='confclose'){PEND=null;closeSheet();return}
+  else if(a==='confyes'){var pd=PEND;PEND=null;closeSheet();if(pd){if(pd.a==='pos')S.prices=S.prices.filter(function(p){return p.id!==pd.id});else if(pd.a==='opt'){var pq=S.prices.filter(function(p){return p.id===pd.id})[0];if(pq&&pq.o)pq.o=pq.o.filter(function(o){return o.id!==pd.oid})}else if(pd.a==='idx')applyIdx();else if(pd.a==='undo'&&S.undoP){S.prices=S.undoP.prices;S.undoP=null}}}
   else if(a==='resetp'){if(arm!=='prices')arm='prices';else{arm='';S.prices=defPrices()}}
   else if(a==='send'){sendSheet();return}
   else if(a==='sendclose'){closeSheet();return}
