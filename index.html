@@ -169,7 +169,7 @@ if(!S.v2){S.v2=1;if(!S.prices.some(function(p){return p.k==='slope'})){S.prices=
 if(!S.client)S.client={name:'',phone:'',addr:'',ent:'',apt:''};
 function newProj(){var P={id:uuid(),client:{name:'',phone:'',addr:'',ent:'',apt:''},rooms:[newRoom('Комната 1')],cur:0,upd:Date.now()};P.sig=hs(JSON.stringify([P.client,P.rooms]));return P}
 function pick(id){var P=S.projects.filter(function(p){return p.id===id})[0]||S.projects[0];S.aid=P.id;S.rooms=P.rooms;S.client=P.client;S.cur=Math.min(P.cur||0,P.rooms.length-1)}
-try{var N=JSON.parse(localStorage.getItem('zs4'));if(N&&N.projects&&N.projects.length){['prices','open','pc','tab','projects','aid','eng','foot','tpl','fd','undoP','shp','uid','sid','pdel','mode','v2','v3','v4'].forEach(function(k){if(N[k]!=null)S[k]=N[k]});pick(S.aid)}}catch(e){}
+try{var N=JSON.parse(localStorage.getItem('zs4'));if(N&&N.projects&&N.projects.length){['prices','open','pc','tab','projects','aid','eng','foot','tpl','fd','hd','undoP','shp','uid','sid','pdel','mode','v2','v3','v4'].forEach(function(k){if(N[k]!=null)S[k]=N[k]});pick(S.aid)}}catch(e){}
 if(!S.projects){var P0={id:'o'+Date.now(),client:S.client,rooms:S.rooms,cur:S.cur,upd:Date.now()};P0.sig=hs(JSON.stringify([P0.client,P0.rooms]));S.projects=[P0];S.aid=P0.id}
 if(!S.v3){S.v3=1;S.prices.forEach(function(p){if(p.k==='slope'&&p.u==='lm')p.u='slope'})}
 if(!S.v4){S.v4=1;if(!S.prices.some(function(p){return p.s==='p'}))TILE.forEach(function(a,j){S.prices.push({id:'tp'+j,k:a[0],s:'p',n:a[2],u:a[3],c:a[4]})})}
@@ -183,7 +183,7 @@ function save(){
   if(RO)return;
   var P=sync();
   if(P){var g=hs(JSON.stringify([P.client,P.rooms]));if(P.sig!==g){P.sig=g;P.upd=Date.now();if(READY)mark(P.id)}}
-  var h2=hs(JSON.stringify([S.eng])),h3=hs(JSON.stringify([S.prices,S.tpl||{},S.foot||{},S.fd||0]));if(S.sh!==h2){S.sh=h2;if(READY)mark('settings')}if(S.sh2!==h3){S.sh2=h3;if(READY&&ADMIN){S.shp=1;mark('shared')}}
+  var h2=hs(JSON.stringify([S.eng])),h3=hs(JSON.stringify([S.prices,S.tpl||{},S.foot||{},S.fd||0,S.hd||{}]));if(S.sh!==h2){S.sh=h2;if(READY)mark('settings')}if(S.sh2!==h3){S.sh2=h3;if(READY&&ADMIN){S.shp=1;mark('shared')}}
   lsave()
 }
 function setStat(t){CST=t;var e=document.getElementById('cst');if(e)e.textContent='Замеры и сметы'+(CST?' · '+CST:'')}
@@ -203,7 +203,7 @@ async function flush(){
       else{var P=S.projects.filter(function(p){return p.id===k})[0];if(P)rows.push({id:P.id,user_id:u.id,data:{kind:'project',client:P.client,rooms:P.rooms,cur:P.cur||0,upd:P.upd}})}
     });
     if(rows.length){var r1=await sb.from('estimates').upsert(rows,{onConflict:'id'});if(r1.error)throw r1.error}
-    if(keys.indexOf('shared')>=0&&ADMIN){var r3=await sb.from('app_settings').upsert({id:'main',data:{prices:S.prices,tpl:S.tpl||{},foot:S.foot||{},fd:S.fd||0},updated_at:new Date().toISOString()},{onConflict:'id'});if(r3.error)throw r3.error;S.shp=0}
+    if(keys.indexOf('shared')>=0&&ADMIN){var r3=await sb.from('app_settings').upsert({id:'main',data:{prices:S.prices,tpl:S.tpl||{},foot:S.foot||{},fd:S.fd||0,hd:S.hd||{}},updated_at:new Date().toISOString()},{onConflict:'id'});if(r3.error)throw r3.error;S.shp=0}
     if(pd.length){var r2=await sb.from('estimates').delete().in('id',pd);if(r2.error)throw r2.error;S.pdel=(S.pdel||[]).filter(function(x){return pd.indexOf(x)<0})}
     keys.forEach(function(k){if(dirty[k]===snap[k])delete dirty[k]});
     lsave();syncing=false;
@@ -240,13 +240,13 @@ async function loadCloud(){
   lsave();setStat('☁ сохранено');
   if(Object.keys(dirty).length){clearTimeout(syncT);syncT=setTimeout(flush,100)}
 }
-function setHashes(){S.sh=hs(JSON.stringify([S.eng]));S.sh2=hs(JSON.stringify([S.prices,S.tpl||{},S.foot||{},S.fd||0]))}
+function setHashes(){S.sh=hs(JSON.stringify([S.eng]));S.sh2=hs(JSON.stringify([S.prices,S.tpl||{},S.foot||{},S.fd||0,S.hd||{}]))}
 async function loadShared(){
   var r=await sb.from('app_settings').select('*').eq('id','main');
   if(r.error)throw r.error;
   var row=(r.data||[])[0];
   if(ADMIN&&S.shp){dirty.shared=Date.now();return}
-  if(row&&row.data){var d=row.data;if(d.prices&&d.prices.length)S.prices=d.prices;if(d.tpl)S.tpl=d.tpl;if(d.foot)S.foot=d.foot;if(d.fd!=null)S.fd=d.fd}
+  if(row&&row.data){var d=row.data;if(d.prices&&d.prices.length)S.prices=d.prices;if(d.tpl)S.tpl=d.tpl;if(d.foot)S.foot=d.foot;if(d.fd!=null)S.fd=d.fd;if(d.hd)S.hd=d.hd}
   else if(ADMIN)dirty.shared=Date.now()
 }
 var RO=null,ALL=null,ALLERR='',ALLF={q:'',u:'',per:'',sort:'new',lim:{}};
@@ -579,6 +579,7 @@ function vObjs(){
 function vClient(){
   return'<h1>Клиент и объект</h1><p class="sub">Сохраняется автоматически. Все замеры — на вкладке «Объекты».</p><div class="card"><div class="row">'+fld('name','Имя клиента','text','autocomplete="name"')+'</div><div class="row">'+fld('phone','Телефон','tel','autocomplete="tel"')+'</div><div class="row">'+fld('addr','Адрес (город, улица, дом)','text','autocomplete="street-address"')+'</div><div class="row">'+fld('ent','Подъезд','text','inputmode="numeric"')+fld('apt','Квартира','text','inputmode="numeric"')+'</div><div class="row">'+fld('mk','Надбавка на всю смету, %','text','inputmode="decimal"')+'</div><div class="row">'+fld('mh','Надбавка за высоту, % (только стены и потолок)','text','inputmode="decimal"')+'</div><div class="row">'+fld('disc','Скидка клиенту, %','text','inputmode="decimal"')+'</div><p class="sub" style="margin:0">Надбавки увеличивают цены позиций в смете, скидка считается уже после них.</p></div><button class="btn pri" style="width:100%" data-a="tab" data-i="m">Перейти к замеру</button>'
 }
+function HDV(){var h=S.hd||{};return{ta:h.ta||'center',ia:h.ia||'center',sa:h.sa!==false,sc:h.sc!==false,sd:h.sd!==false}}
 function FDv(){return Math.max(0,Math.min(60,num(S.fd)))}
 function POf(c){var f=FDv();return f>0?Math.round(dp(c)/(1-f/100)):c}
 function agg(){
@@ -648,9 +649,15 @@ function tb(k){
   +'<select data-rt="imgw" data-k="'+k+'" aria-label="Размер картинки"><option value="">Размер картинки</option><option value="25%">25%</option><option value="50%">50%</option><option value="75%">75%</option><option value="100%">100%</option></select>'
   +'<button class="btn dng" data-a="rte" data-k="'+k+'" data-c="delimg">Удалить картинку</button><input type="file" accept="image/*" data-rt="file" data-k="'+k+'" hidden></div>'
 }
+function hdUI(){
+  var H=HDV(),o=function(v,l,c){return'<option value="'+v+'"'+(c===v?' selected':'')+'>'+l+'</option>'};
+  var al=function(f,c){return'<select data-f="'+f+'">'+o('left','По левому краю',c)+o('center','По центру',c)+o('right','По правому краю',c)+'</select>'};
+  var ck=function(f,l,on){return'<label class="opt"><input type="checkbox" data-f="'+f+'"'+(on?' checked':'')+'><span>'+l+'</span></label>'};
+  return'<span class="lbl">Заголовок сметы</span><div class="pr" style="margin-bottom:12px"><span class="lbl">Название («Смета на отделочные работы»)</span><div class="row">'+al('hdta',H.ta)+'</div><span class="lbl">Строки «Адрес», «Клиент» и дата</span><div class="row">'+al('hdia',H.ia)+'</div><div class="opts" style="padding-left:0">'+ck('hdsa','Показывать адрес',H.sa)+ck('hdsc','Показывать клиента',H.sc)+ck('hdsd','Показывать дату',H.sd)+'</div></div>'
+}
 function footEditor(){
   var o=S.open.footedit,h='<div class="card noprint" style="margin-top:12px"><button class="ah" style="padding-top:0" data-a="open" data-k="footedit" aria-expanded="'+!!o+'"><i>'+(o?'▾':'▸')+'</i><span>Оформление сметы: текст, шрифты, картинки</span></button>';
-  if(o)h+='<p class="sub">Верх и низ сметы можно менять: текст, шрифт, размер, цвет, картинки. Выделите текст и нажмите кнопку. Для картинки сначала поставьте курсор, куда её вставить; нажмите на картинку, чтобы изменить её размер или удалить. Изменения сразу видны в смете выше и попадают в PDF (в Excel — только текст).</p><span class="lbl">Верх сметы</span>'+tb('top')+'<div class="rte" contenteditable="true" data-rte="top">'+tplHTML('top')+'</div><span class="lbl">Низ сметы</span>'+tb('bottom')+'<div class="rte" contenteditable="true" data-rte="bottom">'+tplHTML('bottom')+'</div>'+ta('valid','Срок действия (только в режиме КП)',2)+'<button class="btn" style="margin-top:10px" data-a="tplreset">'+(arm==='tpl'?'Точно вернуть стандартное оформление?':'Вернуть стандартное оформление')+'</button>';
+  if(o)h+='<p class="sub">Верх и низ сметы можно менять: текст, шрифт, размер, цвет, картинки. Выделите текст и нажмите кнопку. Для картинки сначала поставьте курсор, куда её вставить; нажмите на картинку, чтобы изменить её размер или удалить. Изменения сразу видны в смете выше и попадают в PDF (в Excel — только текст).</p><span class="lbl">Верх сметы</span>'+tb('top')+'<div class="rte" contenteditable="true" data-rte="top">'+tplHTML('top')+'</div>'+hdUI()+'<span class="lbl">Низ сметы</span>'+tb('bottom')+'<div class="rte" contenteditable="true" data-rte="bottom">'+tplHTML('bottom')+'</div>'+ta('valid','Срок действия (только в режиме КП)',2)+'<button class="btn" style="margin-top:10px" data-a="tplreset">'+(arm==='tpl'?'Точно вернуть стандартное оформление?':'Вернуть стандартное оформление')+'</button>';
   return h+'</div>'
 }
 function rteHost(k){return document.querySelector('.rte[data-rte="'+k+'"]')}
@@ -711,8 +718,9 @@ function htmlLines(html){
 var DS={d:'Демонтажные работы',r:'Черновые работы',f:'Чистовая отделка',p:'Плиточные работы',o:'Прочее'};
 function docModel(em){
   var c=S.client,d=dsc(),fd=FDv(),sh=d>0||fd>0,PO=POf,R=agg(),e=S.eng||{},B=[],sum=0,sumD=0;
-  var M={title:em==='k'?'Коммерческое предложение':em==='s'?'Смета на отделочные работы':'Смета по комнатам',meta:[{l:'Адрес',v:cinfo()||'—'}],date:new Date().toLocaleDateString('ru-RU'),blocks:B,empty:!R.length,top:tplHTML('top')};
-  if(c.name)M.meta.push({l:'Клиент',v:c.name+(c.phone?', '+c.phone:'')});
+  var M={title:em==='k'?'Коммерческое предложение':em==='s'?'Смета на отделочные работы':'Смета по комнатам',meta:[],hd:HDV(),date:HDV().sd?new Date().toLocaleDateString('ru-RU'):'',blocks:B,empty:!R.length,top:tplHTML('top')};
+  if(M.hd.sa)M.meta.push({l:'Адрес',v:cinfo()||'—'});
+  if(c.name&&M.hd.sc)M.meta.push({l:'Клиент',v:c.name+(c.phone?', '+c.phone:'')});
   if(!R.length)return M;
   if(em==='r'){
     S.rooms.forEach(function(r){
@@ -751,9 +759,9 @@ function docModel(em){
 function rsub(b){return(b.st?b.st+' · ':'')+f2(b.q)+' '+b.u+' × '+f2(b.p)+' ₽'+(b.lst?' ('+(b.fk?'без скидки ':'по прайсу ')+f2(b.pl)+' ₽)':'')}
 function mv(v){return v<0?'− '+rub(-v):rub(v)}
 function docHTML(M){
-  var h='<div class="doc"><div class="rt" id="docTop">'+M.top+'</div><div class="dt">'+esc(M.title)+'</div><div class="dm">';
+  var h='<div class="doc"><div class="rt" id="docTop">'+M.top+'</div><div class="dt" style="text-align:'+M.hd.ta+';padding:12px 14px 4px">'+esc(M.title)+'</div><div class="dm" style="text-align:'+M.hd.ia+'">';
   M.meta.forEach(function(m){h+='<b>'+m.l+':</b> '+esc(m.v)+(m.tel?(m.v?' · ':'')+tel(m.tel):'')+'<br>'});
-  h+='<span class="sub">'+M.date+'</span></div>';
+  h+=(M.date?'<span class="sub">'+M.date+'</span>':'')+'</div>';
   if(M.empty)return h+'<p style="padding:12px">Смета пуста. Выберите работы на вкладке «Замер».</p></div>';
   M.blocks.forEach(function(b){
     if(b.k==='bar')h+='<div class="bar">'+esc(b.t)+'</div>';
@@ -866,10 +874,11 @@ async function buildPDF(M){
   }
   await preload([M.top].concat(M.blocks.filter(function(b){return b.k==='rich'}).map(function(b){return b.h})));
   drawRich(M.top);
-  ft2('800',38,FM);txt(M.title.toUpperCase(),PW/2,y,INK,'center');y+=62;
+  function ax(a){return a==='left'?MX+14:a==='right'?MX+CW-14:PW/2}
+  ft2('800',38,FM);txt(M.title.toUpperCase(),ax(M.hd.ta),y,INK,M.hd.ta);y+=62;
   ft2('600',26);
-  M.meta.forEach(function(m){wrap(m.l+': '+m.v+(m.tel?(m.v?' · ':'')+m.tel:''),CW).forEach(function(l){txt(l,PW/2,y,INK,'center');y+=36})});
-  ft2('400',23);txt(M.date,PW/2,y,GR,'center');y+=34;
+  M.meta.forEach(function(m){wrap(m.l+': '+m.v+(m.tel?(m.v?' · ':'')+m.tel:''),CW-28).forEach(function(l){txt(l,ax(M.hd.ia),y,INK,M.hd.ia);y+=36})});
+  if(M.date){ft2('400',23);txt(M.date,ax(M.hd.ia),y,GR,M.hd.ia);y+=34}
   y+=20;
   if(M.empty){ft2('400',26);txt('Смета пуста',PW/2,y,GR,'center')}
   M.blocks.forEach(function(b){
@@ -949,9 +958,9 @@ function buildXLSX(M){
   function row(f,ht){n++;X.push('<row r="'+n+'"'+(ht?' ht="'+ht+'" customHeight="1"':'')+'>'+f(n)+'</row>')}
   function span(t,s,ht){row(function(i){return cs('A'+i,t,s)+CC.map(function(c){return'<c r="'+c+i+'" s="'+s+'"/>'}).join('')},ht);mg.push('A'+n+':'+LC+n)}
   htmlLines(M.top).forEach(function(l){span(l,4,20)});
-  span(M.title,1,30);
-  M.meta.forEach(function(m){span(m.l+': '+m.v+(m.tel?(m.v?' · ':'')+m.tel:''),4,20)});
-  span(M.date,9,16);n++;
+  span(M.title,{left:21,center:1,right:22}[M.hd.ta],30);
+  M.meta.forEach(function(m){span(m.l+': '+m.v+(m.tel?(m.v?' · ':'')+m.tel:''),{left:4,center:23,right:24}[M.hd.ia],20)});
+  if(M.date)span(M.date,{left:25,center:9,right:26}[M.hd.ia],16);n++;
   var kp=M.blocks.some(function(b){return b.k==='kp'});
   if(!M.empty&&FK)row(function(i){return cs('A'+i,'Наименование',10)+cs('B'+i,'Ед. изм.',10)+cs('C'+i,'Кол-во',10)+cs('D'+i,'Стоимость, ₽',10)+cs('E'+i,'Стоимость со скидкой, ₽',10)+cs('F'+i,'Сумма со скидкой, ₽',10)},34);
   else if(!M.empty)row(function(i){return cs('A'+i,'Наименование',10)+cs('B'+i,'Ед. изм.',10)+cs('C'+i,kp?'':'Кол-во',10)+cs('D'+i,kp?'':'Цена, ₽',10)+cs('E'+i,'Сумма, ₽',10)},22);
@@ -972,9 +981,9 @@ function buildXLSX(M){
   });
   var sheet=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols><col min="1" max="1" width="62" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="17" customWidth="1"/>'+(FK?'<col min="6" max="6" width="17" customWidth="1"/>':'')+'</cols><sheetData>'+X.join('')+'</sheetData><mergeCells count="'+mg.length+'">'+mg.map(function(m){return'<mergeCell ref="'+m+'"/>'}).join('')+'</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
   function xf(f,fl,bd,nf,al){return'<xf numFmtId="'+nf+'" fontId="'+f+'" fillId="'+fl+'" borderId="'+bd+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1"'+(nf?' applyNumberFormat="1"':'')+' applyAlignment="1"><alignment '+al+'/></xf>'}
-  var C='horizontal="center" vertical="center" wrapText="1"',Lw='horizontal="left" vertical="center" wrapText="1"',R='horizontal="right" vertical="center"';
-  var styles=H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0&quot; ₽&quot;"/></numFmts><fonts count="6"><font><sz val="11"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF6B6459"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF231F20"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F4A12"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7EBCF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF1E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBF1DA"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDDD3C0"/></left><right style="thin"><color rgb="FFDDD3C0"/></right><top style="thin"><color rgb="FFDDD3C0"/></top><bottom style="thin"><color rgb="FFDDD3C0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="21">'
-   +[xf(0,0,0,0,Lw),xf(3,0,0,0,C),xf(2,2,0,0,C),xf(1,3,0,0,C),xf(0,0,0,0,Lw),xf(0,0,1,0,Lw),xf(0,0,1,0,C),xf(0,0,1,2,R),xf(0,0,1,164,R),xf(4,0,0,0,C),xf(1,3,1,0,C),xf(1,4,1,0,Lw),xf(1,4,1,164,R),xf(0,0,0,0,Lw),xf(5,0,0,0,Lw),xf(5,0,0,164,R),xf(0,5,0,0,Lw),xf(4,0,0,0,Lw),xf(1,0,0,0,Lw),xf(0,0,1,0,Lw),xf(0,0,1,164,R)].join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var Rw='horizontal="right" vertical="center" wrapText="1"',C='horizontal="center" vertical="center" wrapText="1"',Lw='horizontal="left" vertical="center" wrapText="1"',R='horizontal="right" vertical="center"';
+  var styles=H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0&quot; ₽&quot;"/></numFmts><fonts count="6"><font><sz val="11"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF231F20"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF6B6459"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF231F20"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F4A12"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7EBCF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF1E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBF1DA"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDDD3C0"/></left><right style="thin"><color rgb="FFDDD3C0"/></right><top style="thin"><color rgb="FFDDD3C0"/></top><bottom style="thin"><color rgb="FFDDD3C0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="27">'
+   +[xf(0,0,0,0,Lw),xf(3,0,0,0,C),xf(2,2,0,0,C),xf(1,3,0,0,C),xf(0,0,0,0,Lw),xf(0,0,1,0,Lw),xf(0,0,1,0,C),xf(0,0,1,2,R),xf(0,0,1,164,R),xf(4,0,0,0,C),xf(1,3,1,0,C),xf(1,4,1,0,Lw),xf(1,4,1,164,R),xf(0,0,0,0,Lw),xf(5,0,0,0,Lw),xf(5,0,0,164,R),xf(0,5,0,0,Lw),xf(4,0,0,0,Lw),xf(1,0,0,0,Lw),xf(0,0,1,0,Lw),xf(0,0,1,164,R),xf(3,0,0,0,Lw),xf(3,0,0,0,Rw),xf(0,0,0,0,C),xf(0,0,0,0,Rw),xf(4,0,0,0,Lw),xf(4,0,0,0,Rw)].join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   return zipFiles([
     {n:'[Content_Types].xml',d:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
     {n:'_rels/.rels',d:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
@@ -1133,7 +1142,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){
   var el=e.target,f=el.dataset.f;if(!f||f==='wl')return;
-  if(!ADMIN&&(f==='fd'||f==='pn'||f==='pu'||f==='pc'||f==='foot'||f==='onm'||f==='okd'||f==='ovl'))return;
+  if(!ADMIN&&(f==='hdta'||f==='hdia'||f==='hdsa'||f==='hdsc'||f==='hdsd'||f==='fd'||f==='pn'||f==='pu'||f==='pc'||f==='foot'||f==='onm'||f==='okd'||f==='ovl'))return;
   var r=S.rooms[S.cur],i=+el.dataset.i,v=el.value,id=el.dataset.id;
   if(f==='eng'){S.eng=S.eng||{name:'',phone:''};S.eng[el.dataset.k]=v}
   else if(f==='foot'){S.foot=S.foot||{};S.foot[el.dataset.k]=v}
@@ -1154,6 +1163,7 @@ document.addEventListener('change',function(e){
   else if(f==='onm')S.prices[i].o[+el.dataset.j].n=v;
   else if(f==='okd')S.prices[i].o[+el.dataset.j].k=v;
   else if(f==='ovl')S.prices[i].o[+el.dataset.j].v=num(v);
+  else if(f==='hdta'||f==='hdia'||f==='hdsa'||f==='hdsc'||f==='hdsd'){var hh=Object.assign({},HDV());if(f==='hdta')hh.ta=v;else if(f==='hdia')hh.ia=v;else if(f==='hdsa')hh.sa=el.checked;else if(f==='hdsc')hh.sc=el.checked;else hh.sd=el.checked;S.hd=hh}
   else if(f==='fd')S.fd=Math.max(0,Math.min(60,num(v)));
   else if(f==='pn')S.prices[i].n=v;
   else if(f==='pu')S.prices[i].u=v;
